@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"japanese-learning-app/internal/module/errata"
 	"japanese-learning-app/internal/module/practicelinks"
@@ -30,6 +31,11 @@ type HandlerConfig struct {
 	ShadowingVideoBasePath string
 	ShadowingVideoUploader ShadowingVideoUploader
 	ShadowingVideoBucket   string
+	ShadowingASRURL        string
+	ShadowingASRProvider   string
+	ShadowingASRModel      string
+	ShadowingASRAPIKey     string
+	ShadowingASRTimeout    time.Duration
 	MinIOEndpoint          string
 	MinIOAccessKey         string
 	MinIOSecretKey         string
@@ -108,6 +114,8 @@ func (h *Handler) RegisterRoutes() *http.ServeMux {
 	// Shadowing materials
 	mux.HandleFunc("GET /api/admin/shadowing/materials/lessons", h.auth(h.listShadowingMaterialLessons))
 	mux.HandleFunc("POST /api/admin/shadowing/materials/drafts", h.auth(h.createShadowingMaterialDraft))
+	mux.HandleFunc("POST /api/admin/shadowing/materials/video-drafts", h.auth(h.generateShadowingVideoDraft))
+	mux.HandleFunc("POST /api/admin/shadowing/materials/publish", h.auth(h.publishShadowingVideoDraft))
 	mux.HandleFunc("POST /api/admin/shadowing/materials/videos", h.auth(h.uploadShadowingVideo))
 	mux.HandleFunc("POST /api/admin/shadowing/materials/lessons/{id}/video", h.auth(h.bindShadowingLessonVideo))
 	return mux

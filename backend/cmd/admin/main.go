@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"time"
 
 	"japanese-learning-app/internal/config"
 	pgdata "japanese-learning-app/internal/data/postgres"
@@ -62,6 +63,11 @@ func main() {
 		ShadowingMaterialsDB:   db,
 		ShadowingVideoBasePath: envOrDefault("SHADOWING_VIDEO_BASE_PATH", "/api/v1/videos"),
 		ShadowingVideoBucket:   envOrDefault("MINIO_BUCKET_VIDEO", "lesson-videos"),
+		ShadowingASRURL:        cfg.SpeakingASRURL,
+		ShadowingASRProvider:   cfg.SpeakingASRProvider,
+		ShadowingASRModel:      cfg.SpeakingASRModel,
+		ShadowingASRAPIKey:     os.Getenv("SHADOWING_ASR_API_KEY"),
+		ShadowingASRTimeout:    time.Duration(cfg.SpeakingASRTimeoutSec) * time.Second,
 		MinIOEndpoint:          os.Getenv("MINIO_ENDPOINT"),
 		MinIOAccessKey:         os.Getenv("MINIO_ACCESS_KEY"),
 		MinIOSecretKey:         os.Getenv("MINIO_SECRET_KEY"),
