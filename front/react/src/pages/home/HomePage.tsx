@@ -1,8 +1,10 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/contexts/AuthContext'
 import { apiFetch } from '@/api/client'
+import { useSourceAnchor } from '@/hooks/useSourceAnchor'
+import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { DictionaryButton } from '@/pages/search/ContextualSearch'
 import { getMistakes } from '@/api/mistakes'
 import { Badge } from '@/components/ui/Badge'
@@ -17,6 +19,8 @@ import { homeStudyPresentation } from './studyPresentation'
 import { REVIEW_ITEMS } from './reviewQueue'
 import { loadWeakGrammarRecommendation, loadWeakWordRecommendation, type WeakGrammarRecommendation, type WeakWordRecommendation } from './weakness'
 import styles from './HomePage.module.css'
+
+const READING_DRILL_ID = 'home-mini-reading'
 
 const MODULE_CONFIG = [
   { key: 'word', labelKey: 'home.modules.word', descKey: 'home.moduleDesc.word', icon: '📖', to: '/words/review?level=all', tone: 'blue' },
@@ -54,6 +58,8 @@ function primaryJLPTLevel(levels: string[] | undefined): JLPTLevel {
 
 export function HomePage() {
   const { user } = useAuth()
+  const { hash } = useLocation()
+  useSourceAnchor(hash === `#${READING_DRILL_ID}` ? READING_DRILL_ID : null, true)
   const { t } = useTranslation()
   const scheduled = useTodayStudyPlan()
   const studyView = homeStudyPresentation(scheduled.plan, scheduled.loading, scheduled.error)
@@ -213,7 +219,7 @@ export function HomePage() {
             )}
           </section>
 
-          <section className={styles.practicePanel}>
+          <section id={READING_DRILL_ID} tabIndex={-1} className={styles.practicePanel}>
             <div>
               <div className={styles.sectionHeader}>
                 <h2>{t('home.readingDrill')}</h2>
@@ -230,6 +236,7 @@ export function HomePage() {
             </div>
             <div className={styles.practiceActions}>
               <DictionaryButton text="この本はとてもおもしろくて、一日で全部読み終えました。" />
+              <FavoriteButton target={{ kind: 'reading_sentence', key: READING_DRILL_ID }} />
               <Link to="/lesson" className={styles.secondaryButton}>{t('home.showAnalysis')}</Link>
               <Link to="/notes/new" className={styles.secondaryButton}>{t('home.addToNotes')}</Link>
             </div>

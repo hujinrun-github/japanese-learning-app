@@ -86,9 +86,11 @@ func (t Target) valid() bool {
 	switch t.Kind {
 	case "word", "grammar", "lesson", "listening", "speaking", "shadowing", "translation", "note":
 		return validNumber(t.Key, 1)
-	case "listening_sentence":
+	case "lesson_sentence", "listening_sentence":
 		id, position, ok := strings.Cut(t.Key, ":")
 		return ok && validNumber(id, 1) && validNumber(position, 0)
+	case "reading_sentence":
+		return t.Key == "home-mini-reading"
 	case "writing":
 		return len(t.Key) > 0 && len(t.Key) <= 100 && strings.IndexFunc(t.Key, func(r rune) bool {
 			return !('a' <= r && r <= 'z' || '0' <= r && r <= '9' || r == '-')

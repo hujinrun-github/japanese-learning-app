@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Sentence } from '@/types/api'
-import { indexLessonText, splitHighlights, tapSelection } from './lessonSelection'
+import { findSelectedSentence, indexLessonText, splitHighlights, tapSelection } from './lessonSelection'
 
 describe('lesson text positions', () => {
   it('counts Unicode characters across tokens and sentences, without including readings', () => {
@@ -9,6 +9,22 @@ describe('lesson text positions', () => {
       { index: 1, tokens: [{ surface: '散歩', reading: 'さんぽ' }], chinese: '散步', start_ms: 0, end_ms: 0 },
     ]
     expect(indexLessonText(sentences).map(({ tokens }) => tokens.map(({ start }) => start))).toEqual([[0, 2], [5]])
+  })
+
+  const indexed = indexLessonText([
+    { index: 2, tokens: [{ surface: '𠮷野です。', reading: '' }], chinese: '', start_ms: 0, end_ms: 0 },
+    { index: 4, tokens: [], chinese: '', start_ms: 0, end_ms: 0 },
+    { index: 5, tokens: [{ surface: '散歩。', reading: '' }], chinese: '', start_ms: 0, end_ms: 0 },
+  ])
+
+  it.each([
+    { start: 1, end: 3, expected: 2 },
+    { start: 0, end: 5, expected: 2 },
+    { start: 5, end: 8, expected: 5 },
+    { start: 4, end: 6, expected: undefined },
+    { start: 5, end: 5, expected: undefined },
+  ])('finds the sentence containing offsets $start–$end', ({ start, end, expected }) => {
+    expect(findSelectedSentence(indexed, { start, end })?.index).toBe(expected)
   })
 
   it.each([

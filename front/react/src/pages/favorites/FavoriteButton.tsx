@@ -4,7 +4,11 @@ import { useFavorites } from './FavoritesProvider'
 import { favoriteKey, type FavoriteTarget } from './favorites'
 import styles from './FavoritesPage.module.css'
 
-export function FavoriteButton({ target, showRemove = false }: { target: FavoriteTarget; showRemove?: boolean }) {
+export function FavoriteButton({ target, showRemove = false, preserveSelection = false }: {
+  target: FavoriteTarget
+  showRemove?: boolean
+  preserveSelection?: boolean
+}) {
   const { t } = useTranslation()
   const favorites = useFavorites()
   const id = favoriteKey(target)
@@ -13,7 +17,7 @@ export function FavoriteButton({ target, showRemove = false }: { target: Favorit
   const saved = favorites.keys.has(id)
   const busy = favorites.pending.has(id)
   const failed = failedTarget === id
-  const sentence = target.kind === 'listening_sentence'
+  const sentence = target.kind.endsWith('_sentence')
   const label = favorites.status === 'error' ? t('favorites.retry')
     : saved && showRemove ? t('favorites.remove')
       : saved ? t(sentence ? 'favorites.savedSentence' : 'favorites.saved')
@@ -36,7 +40,9 @@ export function FavoriteButton({ target, showRemove = false }: { target: Favorit
 
   return <span className={styles.control}>
     <button className={styles.favoriteButton} type="button" aria-pressed={saved}
-      disabled={busy || favorites.status === 'loading'} onClick={event => { event.stopPropagation(); void update() }}
+      disabled={busy || favorites.status === 'loading'}
+      onPointerDown={preserveSelection ? event => event.preventDefault() : undefined}
+      onClick={event => { event.stopPropagation(); void update() }}
       title={saved ? t('favorites.remove') : label}>
       <span aria-hidden="true">{saved ? '⭐' : '☆'}</span> {label}
     </button>
