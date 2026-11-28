@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 're
 import { useTranslation } from 'react-i18next'
 import { ErrataButton } from '@/components/ui/ErrataButton'
 import { useSourceAnchor } from '@/hooks/useSourceAnchor'
+import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { DictionaryButton } from '@/pages/search/ContextualSearch'
 import type { Sentence } from '@/types/api'
 import { LessonAnnotationEditor } from './LessonAnnotationEditor'
@@ -14,6 +15,7 @@ import {
 } from './lessonAnnotations'
 import { groupSentencesByParagraph, toArticleParagraphs } from './lessonParagraphs'
 import {
+  findSelectedSentence,
   getLessonSelection,
   indexLessonText,
   sameTextRange,
@@ -91,6 +93,7 @@ export function LessonReading({ lessonId, sentences, sentenceAnchor = null }: Le
   const chars = useMemo(() => Array.from(indexed.flatMap((s) => s.tokens.map((token) => token.surface)).join('')), [indexed])
   const activeAnnotations = useMemo(() => annotations.filter((item) =>
     chars.slice(item.start, item.end).join('') === item.quote), [annotations, chars])
+  const selectedSentence = selection ? findSelectedSentence(indexed, selection) : undefined
   const canAnnotate = loadState === 'loaded' && indexed.length > 0
   const hints = [
     !parallel ? t('lesson.reading.direction') : '',
@@ -250,12 +253,15 @@ export function LessonReading({ lessonId, sentences, sentenceAnchor = null }: Le
                 <div key={sentence.index} id={`sentence-${sentence.index}`} tabIndex={-1} className={styles.pair}>
                   <p lang="ja"><JapaneseText tokens={sentence.tokens} showReadings={showReadings} annotations={activeAnnotations} selection={selection} /></p>
                   {sentence.chinese && <p className={styles.translation} lang="zh-Hans">{sentence.chinese}</p>}
-                  <DictionaryButton text={sentence.tokens.map((token) => token.surface).join('')} />
-                  <ErrataButton
-                    module="lesson"
-                    itemKey={`${lessonId}:sentence:${sentence.index}`}
-                    label={sentence.tokens.map((token) => token.surface).join('')}
-                  />
+                  <div className={styles.sentenceActions}>
+                    <DictionaryButton text={sentence.tokens.map((token) => token.surface).join('')} />
+                    {sentence.start < sentence.end && <FavoriteButton target={{ kind: 'lesson_sentence', key: `${lessonId}:${sentence.index}` }} />}
+                    <ErrataButton
+                      module="lesson"
+                      itemKey={`${lessonId}:sentence:${sentence.index}`}
+                      label={sentence.tokens.map((token) => token.surface).join('')}
+                    />
+                  </div>
                 </div>
               ))}
             </div>
@@ -292,6 +298,7 @@ export function LessonReading({ lessonId, sentences, sentenceAnchor = null }: Le
         <div className={annotationStyles.selectionBar} role="group" aria-label={t('lesson.annotations.selected')}>
           <span className={annotationStyles.selectionQuote} lang="ja">{selection.quote}</span>
           <DictionaryButton text={selection.quote} selected onOpen={clearSelection} />
+          {selectedSentence && <FavoriteButton target={{ kind: 'lesson_sentence', key: `${lessonId}:${selectedSentence.index}` }} preserveSelection />}
           {canAnnotate && <button type="button" className={annotationStyles.selectionAction} onPointerDown={(event) => event.preventDefault()} onClick={annotateSelection}>
             {t('lesson.annotations.create')}
           </button>}

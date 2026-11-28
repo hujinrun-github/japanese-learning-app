@@ -1,5 +1,5 @@
 export const favoriteKinds = [
-  'word', 'grammar', 'lesson', 'listening', 'listening_sentence',
+  'word', 'grammar', 'lesson', 'lesson_sentence', 'reading_sentence', 'listening', 'listening_sentence',
   'speaking', 'shadowing', 'writing', 'translation', 'note',
 ] as const
 

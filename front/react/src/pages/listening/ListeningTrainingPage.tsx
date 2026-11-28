@@ -413,11 +413,11 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
             : completed ? <Button onClick={() => selectStep('completed')}>查看训练结果</Button>
             : <Button loading={busy} onClick={() => { void finish() }}>完成训练，安排复习</Button>)
           : <Button disabled={!!review || !mediaURL || !canSubmitAnswers(questions, exercise.answers[phase])} loading={busy} onClick={() => { void submit(phase) }}>{stage === 'blind' ? '提交理解题，进入精听' : '提交复测答案'}</Button>}</div>
-      </> : <div className={styles.empty}><h2>{questions.length === 0 ? '这篇素材暂未配置理解题' : '这篇素材暂未具备完整训练条件'}</h2><p>可以精听和收藏难句，音频、时间轴和理解题就绪后可进行完整测评。</p><Button loading={busy} disabled={stepAction('intensive') === 'locked'} onClick={() => selectStep('intensive')}>开始精听</Button></div>}
+      </> : <div className={styles.empty}><h2>{questions.length === 0 ? '这篇素材暂未配置理解题' : '这篇素材暂未具备完整训练条件'}</h2><p>可以逐句精听和收藏，音频、时间轴和理解题就绪后可进行完整测评。</p><Button loading={busy} disabled={stepAction('intensive') === 'locked'} onClick={() => selectStep('intensive')}>开始精听</Button></div>}
     </section>}
 
     {intensive && <section className={styles.intensivePanel} aria-label="逐句精听">
-      <div className={styles.sectionHeading}><h2>逐句突破</h2><span className={styles.muted}>已收藏 {bookmarkCount} 个难句</span></div>
+      <div className={styles.sectionHeading}><h2>逐句突破</h2><span className={styles.muted}>已收藏 {bookmarkCount} 句</span></div>
       <PracticeKnowledgeLinks links={knowledge?.material} />
       <div className={styles.textToggles}><button type="button" aria-pressed={showJapanese} onClick={() => setShowJapanese(!showJapanese)}>{showJapanese ? '隐藏' : '显示'}日文</button><button type="button" aria-pressed={showChinese} onClick={() => setShowChinese(!showChinese)}>{showChinese ? '隐藏' : '显示'}中文</button></div>
       <div className={styles.sentences}>{lesson.sentences.map((sentence) => {

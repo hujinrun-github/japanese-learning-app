@@ -130,6 +130,8 @@ const en = {
       grammar: "Grammar",
       lesson: "Reading",
       listening: "Listening",
+      lesson_sentence: "Lesson sentence",
+      reading_sentence: "Reading sentence",
       listening_sentence: "Listening sentence",
       speaking: "Speaking",
       shadowing: "Shadowing",

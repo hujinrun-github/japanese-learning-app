@@ -11,14 +11,20 @@ export interface LessonSelection extends TextRange {
 
 export function indexLessonText(sentences: Sentence[]) {
   let offset = 0
-  return sentences.map((sentence) => ({
-    ...sentence,
-    tokens: sentence.tokens.map((token) => {
+  return sentences.map((sentence) => {
+    const start = offset
+    const tokens = sentence.tokens.map((token) => {
       const start = offset
       offset += Array.from(token.surface).length
       return { ...token, start }
-    }),
-  }))
+    })
+    return { ...sentence, tokens, start, end: offset }
+  })
+}
+
+export function findSelectedSentence<T extends TextRange>(sentences: T[], selection: TextRange) {
+  if (selection.end <= selection.start) return undefined
+  return sentences.find(sentence => sentence.start <= selection.start && sentence.end >= selection.end)
 }
 
 export function splitHighlights<T extends TextRange>(surface: string, start: number, ranges: T[]) {

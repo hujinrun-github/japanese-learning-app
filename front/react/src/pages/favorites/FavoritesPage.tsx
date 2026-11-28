@@ -10,7 +10,12 @@ import { useFavorites } from './FavoritesProvider'
 import { favoriteKey, favoriteKinds, type FavoriteKind } from './favorites'
 import styles from './FavoritesPage.module.css'
 
-const filters = ['all', ...favoriteKinds.filter(kind => kind !== 'listening_sentence')] as const
+const sentenceModules: Partial<Record<FavoriteKind, FavoriteKind>> = {
+  lesson_sentence: 'lesson',
+  reading_sentence: 'lesson',
+  listening_sentence: 'listening',
+}
+const filters = ['all', ...favoriteKinds.filter(kind => !sentenceModules[kind])] as const
 
 export function FavoritesPage() {
   const { t } = useTranslation()
@@ -19,7 +24,7 @@ export function FavoritesPage() {
   const [search, setSearch] = useState('')
   const query = search.trim().toLocaleLowerCase()
   const results = (favorites?.items ?? []).filter(item => {
-    const inModule = kind === 'all' || kind === item.kind || kind === 'listening' && item.kind === 'listening_sentence'
+    const inModule = kind === 'all' || kind === (sentenceModules[item.kind] ?? item.kind)
     return inModule && (!query || `${item.title} ${item.detail}`.toLocaleLowerCase().includes(query))
   }).sort((a, b) => a.title.localeCompare(b.title))
   const ready = favorites?.status === 'ready'

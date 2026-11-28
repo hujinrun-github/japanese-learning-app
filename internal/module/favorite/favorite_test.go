@@ -85,6 +85,10 @@ func TestFavoriteWorkflow(t *testing.T) {
 		{"/api/v1/favorites/grammar/102", http.StatusOK},
 		{"/api/v1/favorites/note/104", http.StatusNotFound},
 		{"/api/v1/favorites/lesson/999", http.StatusNotFound},
+		{"/api/v1/favorites/lesson_sentence/103:1", http.StatusNotFound},
+		{"/api/v1/favorites/lesson_sentence/103:-1", http.StatusBadRequest},
+		{"/api/v1/favorites/lesson_sentence/103:00", http.StatusBadRequest},
+		{"/api/v1/favorites/reading_sentence/1", http.StatusBadRequest},
 		{"/api/v1/favorites/unknown/1", http.StatusBadRequest},
 	} {
 		request(1, http.MethodPut, tc.path, tc.want)
@@ -96,15 +100,17 @@ func TestFavoriteWorkflow(t *testing.T) {
 	if got := list(2); len(got) != 0 {
 		t.Fatalf("found another learner's favorites: %+v", got)
 	}
-	for _, tc := range []struct{ kind, key, path string }{
-		{"lesson", "103", "/lesson/103"},
-		{"listening", "103", "/listening/103"},
-		{"listening_sentence", "103:0", "/listening/103?sentence=0"},
-		{"speaking", "106", "/speaking?material_id=106"},
-		{"shadowing", "103", "/lesson/103/shadowing"},
-		{"writing", "weekend", "/writing/practice?topic_id=weekend"},
-		{"translation", "108", "/translation/practice?sentence_id=108&from=favorites"},
-		{"note", "105", "/notes/105"},
+	for _, tc := range []struct{ kind, key, path, title, detail string }{
+		{"lesson", "103", "/lesson/103", "", ""},
+		{"lesson_sentence", "103:0", "/lesson/103#sentence-0", "聞いてみよう", "聞いてみよう · 听听看"},
+		{"reading_sentence", "home-mini-reading", "/#home-mini-reading", "この本はとてもおもしろくて、一日で全部読み終えました。", "这本书非常有趣，我一天就全部看完了。"},
+		{"listening", "103", "/listening/103", "", ""},
+		{"listening_sentence", "103:0", "/listening/103?sentence=0", "", ""},
+		{"speaking", "106", "/speaking?material_id=106", "", ""},
+		{"shadowing", "103", "/lesson/103/shadowing", "", ""},
+		{"writing", "weekend", "/writing/practice?topic_id=weekend", "", ""},
+		{"translation", "108", "/translation/practice?sentence_id=108&from=favorites", "", ""},
+		{"note", "105", "/notes/105", "", ""},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
 			url := "/api/v1/favorites/" + tc.kind + "/" + tc.key
@@ -116,6 +122,22 @@ func TestFavoriteWorkflow(t *testing.T) {
 			}
 			if result.Data.Path != tc.path || result.Data.Title == "" {
 				t.Fatalf("unexpected favorite: %+v", result.Data)
+			}
+			if tc.title != "" && (result.Data.Title != tc.title || result.Data.Detail != tc.detail) {
+				t.Fatalf("unexpected sentence text: %+v", result.Data)
+			}
+			if tc.kind == "lesson_sentence" || tc.kind == "reading_sentence" {
+				request(1, http.MethodPut, url, http.StatusOK)
+				saved := list(1)
+				if count := len(slices.DeleteFunc(saved, func(item favorite.Item) bool {
+					return item.Kind != tc.kind || item.Key != tc.key
+				})); count != 1 {
+					t.Fatalf("expected exactly one saved sentence, got %d", count)
+				}
+				request(2, http.MethodDelete, url, http.StatusNoContent)
+				if got := list(2); len(got) != 0 {
+					t.Fatalf("found another learner's saved sentence: %+v", got)
+				}
 			}
 			if tc.kind != "listening_sentence" {
 				request(1, http.MethodDelete, url, http.StatusNoContent)
