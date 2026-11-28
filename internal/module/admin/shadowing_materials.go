@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"path/filepath"
@@ -16,7 +17,6 @@ import (
 	"strings"
 
 	"github.com/minio/minio-go/v7"
-	"github.com/minio/minio-go/v7/pkg/credentials"
 )
 
 type shadowingMaterialLesson struct {
@@ -195,16 +195,36 @@ func (h *Handler) uploadShadowingVideo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := r.ParseMultipartForm(512 << 20); err != nil {
+	r.Body = http.MaxBytesReader(w, r.Body, maxShadowingVideoBytes+(1<<20))
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
+		var oversized *http.MaxBytesError
+		if errors.As(err, &oversized) {
+			writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "video exceeds 200 MiB"})
+			return
+		}
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid multipart form: " + err.Error()})
 		return
 	}
+	defer func() {
+		if err := r.MultipartForm.RemoveAll(); err != nil {
+			slog.Error("remove uploaded video temporary files", "err", err)
+		}
+	}()
 	file, header, err := r.FormFile("file")
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "file is required"})
 		return
 	}
 	defer file.Close()
+	if header.Size > maxShadowingVideoBytes {
+		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "video exceeds 200 MiB"})
+		return
+	}
+	lessonID, err := parseOptionalInt64(r.FormValue("lesson_id"))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid lesson_id"})
+		return
+	}
 
 	contentType := header.Header.Get("Content-Type")
 	if contentType == "" {
@@ -236,11 +256,6 @@ func (h *Handler) uploadShadowingVideo(w http.ResponseWriter, r *http.Request) {
 		"object_key":      uploaded.ObjectKey,
 	}
 
-	lessonID, err := parseOptionalInt64(r.FormValue("lesson_id"))
-	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid lesson_id"})
-		return
-	}
 	if lessonID > 0 {
 		config, err := bindShadowingLessonVideoObject(db, h.shadowingVideoBasePath(), lessonID, videoObjectID)
 		if err != nil {
@@ -574,10 +589,7 @@ func (u minIOShadowingVideoUploader) UploadLessonVideo(ctx context.Context, file
 	if err != nil {
 		return uploadedShadowingVideo{}, err
 	}
-	client, err := minio.New(endpoint, &minio.Options{
-		Creds:  credentials.NewStaticV4(u.accessKey, u.secretKey, ""),
-		Secure: secure,
-	})
+	client, err := newAdminMinIOClient(endpoint, u.accessKey, u.secretKey, secure)
 	if err != nil {
 		return uploadedShadowingVideo{}, err
 	}

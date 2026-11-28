@@ -98,3 +98,91 @@
   .draftActions { display: block; }
   .draftOutput { min-height: 220px; }
 }
+
+.advanced {
+  margin: 0 0 20px;
+}
+
+.advanced > summary {
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+
+.draftForm {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.draftForm fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.draftForm label {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 5px;
+  color: #3d3833;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.draftForm input,
+.draftForm textarea,
+.draftForm select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d9d3cb;
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: #fafaf7;
+  color: #3d3833;
+  font: inherit;
+  font-weight: 400;
+}
+
+.draftForm textarea {
+  resize: vertical;
+}
+
+.videoPreview {
+  width: 100%;
+  max-height: 380px;
+  border-radius: 8px;
+  background: #171412;
+}
+
+.segmentList {
+  display: grid;
+  gap: 12px;
+}
+
+.segmentList .segment {
+  display: grid;
+  gap: 10px;
+  border: 1px solid #e8e4e0;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.segment legend {
+  padding: 0 5px;
+  color: #3d3833;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.segmentTiming {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+
+.segmentTiming label {
+  width: 100px;
+}

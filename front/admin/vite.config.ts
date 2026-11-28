@@ -15,6 +15,7 @@ export default defineConfig({
     proxy: {
       '/api/admin': 'http://localhost:30082',
       '/api/v1/audio': 'http://localhost:30081',
+      '/api/v1/videos': 'http://localhost:30081',
       '/audio': 'http://localhost:30081',
     },
   },

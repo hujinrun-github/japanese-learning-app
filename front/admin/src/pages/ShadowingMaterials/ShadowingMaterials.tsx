@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { adminFetch } from '@/api/client'
+import ShadowingVideoDraft from './ShadowingVideoDraft'
 import styles from './ShadowingMaterials.module.css'
 
 interface ShadowingMaterialLesson {
@@ -24,6 +25,7 @@ export default function ShadowingMaterialsPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [lessonId, setLessonId] = useState('')
+  const advanced = useRef<HTMLDetailsElement>(null)
   const [videoObjectId, setVideoObjectId] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [loading, setLoading] = useState(false)
@@ -153,39 +155,45 @@ export default function ShadowingMaterialsPage() {
         </div>
       </div>
 
-      <section className={styles.panel}>
-        <h3 className={styles.panelTitle}>Upload or bind video material</h3>
-        <div className={styles.formRow}>
-          <input type="number" min={1} placeholder="lesson_id" value={lessonId} onChange={e => setLessonId(e.target.value)} />
-          <input type="number" min={1} placeholder="video_object_id" value={videoObjectId} onChange={e => setVideoObjectId(e.target.value)} />
-          <input type="file" accept="video/*" onChange={e => setFile(e.target.files?.[0] ?? null)} />
-          <button className="adm-btn" onClick={uploadVideo} disabled={saving || !file}>{saving ? 'Saving...' : 'Upload video'}</button>
-          <button className="adm-btnOutline" onClick={() => bindVideo()} disabled={saving}>Bind existing object</button>
-        </div>
-        <p className={styles.hint}>Upload stores the binary in MinIO, writes metadata to Postgres video_objects, and binds it when lesson_id is provided.</p>
-      </section>
+      <ShadowingVideoDraft onPublished={fetchItems} />
 
-      <section className={styles.panel}>
-        <h3 className={styles.panelTitle}>Generate draft material pack</h3>
-        <div className={styles.draftGrid}>
-          <input placeholder="Lesson title" value={draftTitle} onChange={e => setDraftTitle(e.target.value)} />
-          <input placeholder="JLPT level" value={draftLevel} onChange={e => setDraftLevel(e.target.value)} />
-          <input placeholder="Audio URL (optional)" value={draftAudioUrl} onChange={e => setDraftAudioUrl(e.target.value)} />
-          <input placeholder="Video URL" value={draftVideoUrl} onChange={e => setDraftVideoUrl(e.target.value)} />
-          <input type="number" min={1} placeholder="Media duration ms" value={draftDurationMs} onChange={e => setDraftDurationMs(e.target.value)} />
-        </div>
-        <textarea
-          className={styles.draftTranscript}
-          placeholder="Paste reviewed transcript text here. The draft generator splits by Japanese sentence punctuation and allocates timing evenly."
-          value={draftTranscript}
-          onChange={e => setDraftTranscript(e.target.value)}
-        />
-        <div className={styles.draftActions}>
-          <button className="adm-btn" onClick={generateDraft} disabled={drafting}>{drafting ? 'Generating...' : 'Generate draft JSON'}</button>
-        </div>
-        {draftJSON && <textarea className={styles.draftOutput} readOnly value={draftJSON} />}
-        <p className={styles.hint}>This is an audit draft, not an automatic import. ASR, translation, and furigana generation remain a separate future automation step.</p>
-      </section>
+      <details className={styles.advanced} ref={advanced}>
+        <summary>Bind video or generate a draft from text</summary>
+        <section className={styles.panel}>
+          <h3 className={styles.panelTitle}>Upload or bind video material</h3>
+          <div className={styles.formRow}>
+            <input type="number" min={1} placeholder="lesson_id" value={lessonId} onChange={e => setLessonId(e.target.value)} />
+            <input type="number" min={1} placeholder="video_object_id" value={videoObjectId} onChange={e => setVideoObjectId(e.target.value)} />
+            <input type="file" accept="video/*" onChange={e => setFile(e.target.files?.[0] ?? null)} />
+            <button className="adm-btn" onClick={uploadVideo} disabled={saving || !file}>{saving ? 'Saving...' : 'Upload video'}</button>
+            <button className="adm-btnOutline" onClick={() => bindVideo()} disabled={saving}>Bind existing object</button>
+          </div>
+          <p className={styles.hint}>Upload stores the binary in MinIO, writes metadata to Postgres video_objects, and binds it when lesson_id is provided.</p>
+        </section>
+
+        <section className={styles.panel}>
+          <h3 className={styles.panelTitle}>Generate draft material pack</h3>
+          <div className={styles.draftGrid}>
+            <input placeholder="Lesson title" value={draftTitle} onChange={e => setDraftTitle(e.target.value)} />
+            <input placeholder="JLPT level" value={draftLevel} onChange={e => setDraftLevel(e.target.value)} />
+            <input placeholder="Audio URL (optional)" value={draftAudioUrl} onChange={e => setDraftAudioUrl(e.target.value)} />
+            <input placeholder="Video URL" value={draftVideoUrl} onChange={e => setDraftVideoUrl(e.target.value)} />
+            <input type="number" min={1} placeholder="Media duration ms" value={draftDurationMs} onChange={e => setDraftDurationMs(e.target.value)} />
+          </div>
+          <textarea
+            className={styles.draftTranscript}
+            placeholder="Paste reviewed transcript text here. The draft generator splits by Japanese sentence punctuation and allocates timing evenly."
+            value={draftTranscript}
+            onChange={e => setDraftTranscript(e.target.value)}
+          />
+          <div className={styles.draftActions}>
+            <button className="adm-btn" onClick={generateDraft} disabled={drafting}>{drafting ? 'Generating...' : 'Generate draft JSON'}</button>
+          </div>
+          {draftJSON && <textarea className={styles.draftOutput} readOnly value={draftJSON} />}
+          <p className={styles.hint}>Copy this text-based JSON draft for manual review and import.</p>
+        </section>
+
+      </details>
 
       <div className="adm-toolbar">
         <input placeholder="Search lesson title..." value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearch()} />
@@ -224,6 +232,7 @@ export default function ShadowingMaterialsPage() {
                     <td className={styles.urlCell} title={item.video_url}>{item.video_url || '-'}</td>
                     <td className="adm-actions">
                       <button onClick={() => {
+                        if (advanced.current) advanced.current.open = true
                         setLessonId(String(item.id))
                         setDraftTitle(item.title)
                         setDraftLevel(item.jlpt_level)

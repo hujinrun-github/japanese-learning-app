@@ -2,6 +2,7 @@ package admin
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -109,20 +110,35 @@ Reply ONLY with a valid JSON object (no markdown, no extra text):
   ]
 }`, w.KanjiForm, w.Reading, w.Meaning, string(w.JLPTLevel))
 
+	content, err := g.complete(context.Background(), prompt, 1024)
+	if err != nil {
+		return nil, err
+	}
+
+	var gen generatedExamples
+	if err := json.Unmarshal([]byte(content), &gen); err != nil {
+		return nil, fmt.Errorf("admin.ExampleGenerator parse examples: %w, raw: %s", err, content)
+	}
+
+	slog.Debug("ExampleGenerator.GenerateExamples done", "count", len(gen.Examples))
+	return gen.Examples, nil
+}
+
+func (g *ExampleGenerator) complete(ctx context.Context, prompt string, maxTokens int) (string, error) {
 	reqBody := llmRequest{
 		Model:     g.model,
-		MaxTokens: 1024,
+		MaxTokens: maxTokens,
 		Messages:  []llmMessage{{Role: "user", Content: prompt}},
 	}
 
 	bodyBytes, err := json.Marshal(reqBody)
 	if err != nil {
-		return nil, fmt.Errorf("admin.ExampleGenerator marshal request: %w", err)
+		return "", fmt.Errorf("admin.ExampleGenerator marshal request: %w", err)
 	}
 
-	req, err := http.NewRequest(http.MethodPost, g.endpoint, bytes.NewReader(bodyBytes))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, g.endpoint, bytes.NewReader(bodyBytes))
 	if err != nil {
-		return nil, fmt.Errorf("admin.ExampleGenerator new request: %w", err)
+		return "", fmt.Errorf("admin.ExampleGenerator new request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 
@@ -136,28 +152,14 @@ Reply ONLY with a valid JSON object (no markdown, no extra text):
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		slog.Error("ExampleGenerator: HTTP request failed", "err", err)
-		return nil, fmt.Errorf("admin.ExampleGenerator request: %w", err)
+		return "", fmt.Errorf("admin.ExampleGenerator request: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		slog.Error("ExampleGenerator: unexpected status", "status", resp.StatusCode, "body", string(body))
-		return nil, fmt.Errorf("admin.ExampleGenerator: status %d", resp.StatusCode)
+		return "", fmt.Errorf("admin AI request returned HTTP %d", resp.StatusCode)
 	}
-
-	content, err := g.parseResponse(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	var gen generatedExamples
-	if err := json.Unmarshal([]byte(content), &gen); err != nil {
-		return nil, fmt.Errorf("admin.ExampleGenerator parse examples: %w, raw: %s", err, content)
-	}
-
-	slog.Debug("ExampleGenerator.GenerateExamples done", "count", len(gen.Examples))
-	return gen.Examples, nil
+	return g.parseResponse(io.LimitReader(resp.Body, 2<<20))
 }
 
 func (g *ExampleGenerator) parseResponse(body io.Reader) (string, error) {

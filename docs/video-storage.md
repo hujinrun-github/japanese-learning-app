@@ -39,8 +39,24 @@ Lesson APIs expose both `audio_url` and `video_url`.
   `MINIO_SECRET_KEY`; missing storage configuration returns
   `ERR_VIDEO_STORAGE_UNAVAILABLE`.
 
-## Current Boundary
+## Create a video shadowing lesson
 
-The schema and API contract are ready for video-backed shadowing lessons. The
-current learner UI is still audio-first and does not yet render a video player
-for shadowing lessons.
+1. Open **Shadowing** in the admin navigation. In **Create a shadowing lesson
+   from video**, select a video and select **Upload and generate draft**. You
+   can also enter an existing uploaded video ID. Optionally attach a UTF-8 SRT
+   or WebVTT file to use its text and time ranges.
+2. Preview the video and review the Japanese, Chinese translations and
+   timestamps. Enter a title and JLPT level.
+3. Select **Publish shadowing lesson**. The learner app can open the new
+   lesson immediately. Publishing adds furigana from the Japanese dictionary
+   and stores a WAV reference track in MinIO for pronunciation scoring.
+   A title and level that already exist are rejected.
+
+The admin host requires `ffmpeg` on its PATH and write access to the configured
+`MINIO_BUCKET_VIDEO` bucket. Uploads are limited to 200 MiB and a 10-minute audio
+track. Without a subtitle file, configure `SPEAKING_ASR_URL`,
+`SPEAKING_ASR_PROVIDER` and `SPEAKING_ASR_MODEL` for a Japanese Whisper endpoint
+that supports SRT responses. Set `SHADOWING_ASR_API_KEY` if that endpoint needs
+a bearer token. Set `AI_API_KEY`, `AI_API_ENDPOINT` and `AI_MODEL` to generate
+Simplified Chinese translations. If automatic translation is unavailable,
+provide the translations in the draft before publishing.
