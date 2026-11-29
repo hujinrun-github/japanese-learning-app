@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { SearchResults, searchFilters, type SearchFilter } from './SearchResults'
 import { validSearchKeyword } from './contextQuery'
+import { InstantTranslation, SearchModeSwitch, type SearchMode } from './InstantTranslation'
 import styles from './SearchPage.module.css'
 
 export default function SearchPage() {
@@ -11,8 +12,10 @@ export default function SearchPage() {
   const query = (params.get('q') ?? '').trim()
   const type = params.get('type')
   const filter = type === 'words' || type === 'grammar' ? type : 'all'
+  const mode = params.get('mode') === 'translate' ? 'translate' : 'dictionary'
   const [input, setInput] = useState(query)
   const [submittedInvalid, setSubmittedInvalid] = useState(false)
+  const [translationSeed, setTranslationSeed] = useState<string | null>(mode === 'translate' ? query : null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -21,6 +24,14 @@ export default function SearchPage() {
   }, [query])
 
   const validQuery = !query || validSearchKeyword(query)
+  function changeMode(nextMode: SearchMode) {
+    if (nextMode === 'translate' && translationSeed === null) setTranslationSeed(input.trim())
+    if (nextMode === mode) return
+    const next = new URLSearchParams(params)
+    if (nextMode === 'translate') next.set('mode', 'translate')
+    else next.delete('mode')
+    setParams(next)
+  }
   function setSearch(nextQuery: string, nextFilter: SearchFilter) {
     const next = new URLSearchParams()
     if (nextQuery) next.set('q', nextQuery)
@@ -50,30 +61,36 @@ export default function SearchPage() {
     <div className={styles.page}>
       <div className={styles.searchPanel}>
         <h1>{t('search.title')}</h1>
-        <form className={styles.form} role="search" onSubmit={submit}>
-          <span className={styles.searchIcon} aria-hidden="true">🔍</span>
-          <input ref={inputRef} type="search" value={input} aria-label={t('search.placeholder')}
-            placeholder={t('search.placeholder')} autoComplete="off" spellCheck={false}
-            aria-invalid={submittedInvalid || !validQuery}
-            onChange={(event) => { setInput(event.target.value); setSubmittedInvalid(false) }} />
-          {input && (
-            <button type="button" className={styles.clear} onClick={clear} aria-label={t('search.clear')}>
-              <span aria-hidden="true">×</span>
-            </button>
-          )}
-          <button type="submit" className={styles.submit}>{t('search.submit')}</button>
-        </form>
-        <div className={styles.filters} role="group" aria-label={t('search.filters')}>
-          {searchFilters.map((item) => (
-            <button key={item} type="button" aria-pressed={filter === item} onClick={() => setSearch(query, item)}>
-              {t(`search.${item}`)}
-            </button>
-          ))}
+        <SearchModeSwitch mode={mode} onChange={changeMode} />
+        {(translationSeed !== null || mode === 'translate') && (
+          <div hidden={mode !== 'translate'}><InstantTranslation initialText={translationSeed ?? query} /></div>
+        )}
+        <div hidden={mode !== 'dictionary'}>
+          <form className={styles.form} role="search" onSubmit={submit}>
+            <span className={styles.searchIcon} aria-hidden="true">🔍</span>
+            <input ref={inputRef} type="search" value={input} aria-label={t('search.placeholder')}
+              placeholder={t('search.placeholder')} autoComplete="off" spellCheck={false}
+              aria-invalid={submittedInvalid || !validQuery}
+              onChange={(event) => { setInput(event.target.value); setSubmittedInvalid(false) }} />
+            {input && (
+              <button type="button" className={styles.clear} onClick={clear} aria-label={t('search.clear')}>
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
+            <button type="submit" className={styles.submit}>{t('search.submit')}</button>
+          </form>
+          <div className={styles.filters} role="group" aria-label={t('search.filters')}>
+            {searchFilters.map((item) => (
+              <button key={item} type="button" aria-pressed={filter === item} onClick={() => setSearch(query, item)}>
+                {t(`search.${item}`)}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {(submittedInvalid || !validQuery) && <p className={styles.feedback} role="alert">{t('search.tooLong')}</p>}
-      {!query && (
+      {mode === 'dictionary' && (submittedInvalid || !validQuery) && <p className={styles.feedback} role="alert">{t('search.tooLong')}</p>}
+      {mode === 'dictionary' && !query && (
         <div className={styles.suggestions}>
           <span>{t('search.try')}</span>
           {['勉強', 'べんきょう', '〜てもいい'].map((term) => (
@@ -81,7 +98,7 @@ export default function SearchPage() {
           ))}
         </div>
       )}
-      {query && validQuery && (
+      {mode === 'dictionary' && query && validQuery && (
         <SearchResults key={query} query={query} filter={filter} onFilter={(next) => setSearch(query, next)} />
       )}
     </div>

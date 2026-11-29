@@ -167,6 +167,7 @@ func buildPostgresServerMux(ctx context.Context, cfg *config.Config, staticDir, 
 	speakingEvaluationH.RegisterRoutes(protectedMux)
 	writingH.RegisterRoutes(protectedMux)
 	translationH.RegisterRoutes(protectedMux)
+	translation.NewInstantHandler(cfg.LibreTranslateURL, cfg.LibreTranslateAPIKey, 0).RegisterRoutes(protectedMux)
 	noteH.RegisterRoutes(protectedMux)
 	noteSyncH.RegisterRoutes(protectedMux)
 	summaryH.RegisterRoutes(protectedMux)

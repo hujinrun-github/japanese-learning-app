@@ -168,6 +168,8 @@ npm run dev      # http://localhost:35173，/api 和 /audio 代理至 :30081
 | `JWT_SECRET` | `change-me-in-production` | 生产环境必须修改 |
 | `LOG_LEVEL` | `INFO` | DEBUG / INFO / WARN / ERROR |
 | `AI_API_KEY` | `""` | Claude API 密钥（留空时，主题写作会保存为未批改） |
+| `LIBRETRANSLATE_URL` | `""` | 启用搜索即时翻译所需的 LibreTranslate 基础地址，例如 `http://127.0.0.1:15000`，省略 `/translate` |
+| `LIBRETRANSLATE_API_KEY` | `""` | LibreTranslate 实例要求密钥时填写 |
 | `RESEND_API_KEY` | `""` | Resend API Key；设置后密码重置邮件优先通过 Resend SMTP 发送 |
 | `RESEND_FROM` | `""` | Resend 发件地址，如 `noreply@example.com`；为空时使用 `SMTP_FROM` |
 | `SMTP_HOST` | `""` | SMTP 服务器（密码重置邮件，空则使用 Stub） |
@@ -176,6 +178,8 @@ npm run dev      # http://localhost:35173，/api 和 /audio 代理至 :30081
 | `SMTP_PASS` | `""` | SMTP 密码 |
 | `SMTP_FROM` | `noreply@japanese-learning.app` | SMTP 发件地址 |
 | `APP_BASE_URL` | `http://localhost:35173` | 密码重置链接前缀 |
+
+搜索即时翻译的 NAS 安装和学习端配置见 [LibreTranslate 部署说明](deploy/nas-libretranslate/README.md)。
 
 ### 二进制生产部署
 
