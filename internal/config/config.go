@@ -36,6 +36,9 @@ type Config struct {
 	AIAPIEndpoint  string
 	AITimeoutSec   int
 
+	LibreTranslateURL    string
+	LibreTranslateAPIKey string
+
 	SpeakingASRURL        string
 	SpeakingASRProvider   string
 	SpeakingASRModel      string
@@ -146,6 +149,9 @@ func Load(path string) (*Config, error) {
 		AIAPIKey:       os.Getenv("AI_API_KEY"),
 		AIAPIEndpoint:  envOrDefault("AI_API_ENDPOINT", "https://api.anthropic.com/v1/messages"),
 		AITimeoutSec:   aiTimeoutSec,
+
+		LibreTranslateURL:    os.Getenv("LIBRETRANSLATE_URL"),
+		LibreTranslateAPIKey: os.Getenv("LIBRETRANSLATE_API_KEY"),
 
 		SpeakingASRURL:        speakingASRURL,
 		SpeakingASRProvider:   speakingASRProvider,

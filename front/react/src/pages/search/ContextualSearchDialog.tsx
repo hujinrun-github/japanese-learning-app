@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge'
 import type { GrammarPoint, Word } from '@/types/api'
 import type { ContextualSearchTarget } from './ContextualSearch'
 import { dictionaryTerms, getDictionarySelection, validSearchKeyword } from './contextQuery'
+import { InstantTranslation, SearchModeSwitch, type SearchMode } from './InstantTranslation'
 import { useFloatingSearchPosition } from './floatingSearchPosition'
 import { SearchResults, searchFilters, type SearchEntry, type SearchFilter } from './SearchResults'
 import { useLookup } from './useLookup'
@@ -23,11 +24,14 @@ export default function ContextualSearchDialog({ target, onClose }: { target: Co
   const [query, setQuery] = useState(target.keyword ?? '')
   const [filter, setFilter] = useState<SearchFilter>('all')
   const [entry, setEntry] = useState<SearchEntry | null>(target.entry ?? null)
+  const [mode, setMode] = useState<SearchMode>('dictionary')
+  const [translationSeed, setTranslationSeed] = useState<string | null>(null)
   const invalid = !!input.trim() && !validSearchKeyword(input.trim())
   const globalLookup = !target.source && !target.keyword && !target.entry
   const fullSearchParams = new URLSearchParams()
   if (query) fullSearchParams.set('q', query)
   if (filter !== 'all') fullSearchParams.set('type', filter)
+  if (mode === 'translate') fullSearchParams.set('mode', 'translate')
 
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.show()
@@ -40,7 +44,15 @@ export default function ContextualSearchDialog({ target, onClose }: { target: Co
     setQuery(target.keyword ?? '')
     setFilter('all')
     setEntry(target.entry ?? null)
+    setMode('dictionary')
   }, [target])
+
+  function changeMode(next: SearchMode) {
+    if (next === 'translate' && translationSeed === null) {
+      setTranslationSeed(target.source || input.trim())
+    }
+    setMode(next)
+  }
 
   function search(keyword: string) {
     setInput(keyword)
@@ -82,7 +94,13 @@ export default function ContextualSearchDialog({ target, onClose }: { target: Co
             }}>×</button>
         </header>
         <div className={styles.body}>
-          <div hidden={entry !== null}>
+          {entry === null && <SearchModeSwitch mode={mode} onChange={changeMode} />}
+          {translationSeed !== null && (
+            <div hidden={entry !== null || mode !== 'translate'}>
+              <InstantTranslation initialText={translationSeed} />
+            </div>
+          )}
+          <div hidden={entry !== null || mode !== 'dictionary'}>
             {target.source && <SourceTerms source={target.source} keyword={query} onSelect={search} />}
             <form className={searchStyles.form} role="search" onSubmit={submit}>
               <input ref={inputRef} type="search" value={input} onChange={(event) => setInput(event.target.value)}
