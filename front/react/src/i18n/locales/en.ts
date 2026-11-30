@@ -162,6 +162,8 @@ const en = {
     },
   },
   translation: {
+    lookupHint: 'Select words in the question, your answer, or the reference translation to look up their meanings.',
+    yourAnswer: 'Your translation',
     backToQuestion: 'Back to this question',
     backToPractice: 'Back to translation practice',
     backToMistakes: 'Back to mistake book',

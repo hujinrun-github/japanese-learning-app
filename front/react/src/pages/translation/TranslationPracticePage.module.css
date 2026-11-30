@@ -1,4 +1,5 @@
 .page { padding: var(--space-4); max-width: 700px; margin: 0 auto; }
+.lookupHint { color: var(--color-text-secondary); font-size: var(--font-size-sm); line-height: 1.5; margin-bottom: var(--space-2); }
 .grammarReturn { max-width: 700px; margin: 0 auto; padding: var(--space-4) var(--space-4) 0; }
 .grammarReturn .backBtn { min-height: 44px; }
 .header { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-6); flex-wrap: wrap; }

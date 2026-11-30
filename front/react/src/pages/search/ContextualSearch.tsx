@@ -17,7 +17,7 @@ export function ContextualSearchProvider({ children }: { children: ReactNode }) 
   return (
     <OpenSearchContext.Provider value={openSearch}>
       {children}
-      {!target && <SelectionAction />}
+      <SelectionAction />
       {target && (
         <Suspense fallback={null}>
           <ContextualSearchDialog target={target} onClose={() => setTarget(null)} />
@@ -69,7 +69,7 @@ export function DictionaryButton({ text, selected, compact, onOpen }: {
         event.stopPropagation()
         const keyword = selected ? selectionKeyword(text ?? '') : undefined
         window.getSelection()?.removeAllRanges()
-        openSearch?.({ keyword, source: keyword ? undefined : text })
+        openSearch?.({ keyword, source: keyword || text })
         onOpen?.()
       }}>
       <span aria-hidden="true">🔍</span>{!compact && ` ${label}`}
@@ -82,16 +82,30 @@ function SelectionAction() {
   const [keyword, setKeyword] = useState('')
 
   useEffect(() => {
-    function update() { setKeyword(getDictionarySelection(window.getSelection())) }
+    function update() {
+      const selection = window.getSelection()
+      const activeElement = document.activeElement
+      if (activeElement?.closest('dialog') || selection?.anchorNode?.parentElement?.closest('dialog')) {
+        setKeyword('')
+        return
+      }
+      setKeyword(getDictionarySelection(selection, activeElement))
+    }
     document.addEventListener('selectionchange', update)
-    return () => document.removeEventListener('selectionchange', update)
+    document.addEventListener('select', update)
+    document.addEventListener('focusin', update)
+    return () => {
+      document.removeEventListener('selectionchange', update)
+      document.removeEventListener('select', update)
+      document.removeEventListener('focusin', update)
+    }
   }, [])
 
   if (!keyword) return null
   return (
     <div className={styles.selection}>
       <span className={styles.selectedText} lang="ja">{keyword}</span>
-      <DictionaryButton text={keyword} selected />
+      <DictionaryButton text={keyword} selected onOpen={() => setKeyword('')} />
       <button type="button" className={styles.close}
         aria-label={t('search.dismissSelection')}
         onClick={() => {

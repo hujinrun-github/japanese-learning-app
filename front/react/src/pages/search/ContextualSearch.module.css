@@ -13,7 +13,7 @@
 
 .selection {
   position: fixed;
-  z-index: var(--z-overlay);
+  z-index: calc(var(--z-modal) + 1);
   inset: auto 0 calc(var(--height-bottomtab) + env(safe-area-inset-bottom) + 12px);
   display: flex;
   align-items: center;

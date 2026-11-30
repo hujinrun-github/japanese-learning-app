@@ -162,6 +162,8 @@ const ja = {
     },
   },
   translation: {
+    lookupHint: '問題文・自分の訳・参考訳の単語を選択すると、意味を調べられます。',
+    yourAnswer: '自分の訳',
     backToQuestion: 'この問題に戻る',
     backToPractice: '翻訳練習に戻る',
     backToMistakes: '間違いノートに戻る',

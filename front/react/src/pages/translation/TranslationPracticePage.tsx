@@ -201,20 +201,22 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
       <DailyPracticeProgress progress={progress} />
 
       <div className={styles.sourceText}>
-        <p lang={sentence.direction === 'jp2cn' ? 'ja' : 'zh'}
-          data-dictionary-text={sentence.direction === 'jp2cn' ? '' : undefined}>{sentence.source_text}</p>
-        {sentence.direction === 'jp2cn' && <DictionaryButton text={sentence.source_text} />}
+        <p lang={sentence.direction === 'jp2cn' ? 'ja' : 'zh'} data-dictionary-text>{sentence.source_text}</p>
+        <DictionaryButton text={sentence.source_text} />
         <FavoriteButton target={{ kind: 'translation', key: String(sentence.id) }} />
         <ErrataButton key={sentence.id} module="translation" itemKey={String(sentence.id)} label={sentence.source_text} />
       </div>
 
+      <p className={styles.lookupHint}>{t('translation.lookupHint')}</p>
       <textarea
         className={styles.translateInput}
+        data-dictionary-text
+        aria-label={t('translation.yourAnswer')}
         placeholder="在此输入你的翻译…"
         value={userTranslation}
         onChange={e => setUserTranslation(e.target.value)}
         rows={4}
-        disabled={!!currentResult}
+        readOnly={!!currentResult}
       />
 
       {!currentResult && (
@@ -241,13 +243,12 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
             <h2 className={styles.correctedLabel} id="translation-reference">参考译文</h2>
             {reference ? (
               <>
-                <p className={styles.correctedText} lang={sentence.direction === 'jp2cn' ? 'zh' : 'ja'}
-                  data-dictionary-text={sentence.direction === 'cn2jp' ? '' : undefined}>
+                <p className={styles.correctedText} lang={sentence.direction === 'jp2cn' ? 'zh' : 'ja'} data-dictionary-text>
                   {referenceTokens?.length ? referenceTokens.map(({ surface, reading }, index) => (
                     reading ? <ruby key={index}>{surface}<rt>{reading}</rt></ruby> : <Fragment key={index}>{surface}</Fragment>
                   )) : reference}
                 </p>
-                {sentence.direction === 'cn2jp' && <DictionaryButton text={reference} />}
+                <DictionaryButton text={reference} />
               </>
             ) : (
               <p className={styles.grammarEmpty}>{t('translation.noReference')}</p>
