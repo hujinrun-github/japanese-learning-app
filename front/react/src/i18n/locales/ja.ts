@@ -633,6 +633,10 @@ const ja = {
     catalog: {
       level: 'JLPT レベル',
       all: 'すべて',
+      progress: '読書の進捗',
+      allStatuses: 'すべての進捗',
+      completed: '完了',
+      incomplete: '未完了',
       search: '検索',
       placeholder: 'タイトルやタグを検索',
       clear: 'クリア',

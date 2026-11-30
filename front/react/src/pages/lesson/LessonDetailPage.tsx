@@ -8,6 +8,7 @@ import { ErrataButton } from '@/components/ui/ErrataButton'
 import { Spinner } from '@/components/ui/Spinner'
 import type { Lesson } from '@/types/api'
 import { LessonReading } from './LessonReading'
+import { lessonReadKey } from './lessonCatalog'
 import styles from './LessonPage.module.css'
 
 export function LessonDetailPage() {
@@ -105,7 +106,7 @@ function markLessonRead(lessonID: number) {
   try {
     const user = JSON.parse(userRaw) as { id?: number }
     if (user.id) {
-      localStorage.setItem(`lesson_read_${user.id}_${lessonID}`, '1')
+      localStorage.setItem(lessonReadKey(user.id, lessonID), '1')
     }
   } catch {
     // Ignore malformed legacy localStorage.

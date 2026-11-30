@@ -23,6 +23,11 @@ func NewLessonCatalog(db *sql.DB) *LessonCatalog {
 		SELECT id, title, jlpt_level, %s AS tags, char_count
 		FROM lessons WHERE speaking_material_id IS NULL
 		AND ($1 = '' OR jlpt_level = $1) AND ($2 = '' OR %s)
+		AND CASE $5::text
+			WHEN 'completed' THEN id = ANY(COALESCE($6::bigint[], '{}'))
+			WHEN 'incomplete' THEN id <> ALL(COALESCE($6::bigint[], '{}'))
+			ELSE true
+		END
 	), page AS (
 		SELECT * FROM filtered ORDER BY id LIMIT $3 OFFSET $4
 	)
@@ -35,7 +40,7 @@ func NewLessonCatalog(db *sql.DB) *LessonCatalog {
 func (s *LessonCatalog) ListCatalog(ctx context.Context, query lesson.CatalogQuery) (lesson.CatalogPage, error) {
 	page := lesson.CatalogPage{Items: []lesson.CatalogItem{}, Page: query.Page, Size: query.Size}
 	offset := int64(query.Page-1) * int64(query.Size)
-	rows, err := s.db.QueryContext(ctx, s.query, query.Level, query.Search, query.Size, offset)
+	rows, err := s.db.QueryContext(ctx, s.query, query.Level, query.Search, query.Size, offset, query.Status, query.CompletedIDs)
 	if err != nil {
 		return page, fmt.Errorf("query lesson catalog: %w", err)
 	}
