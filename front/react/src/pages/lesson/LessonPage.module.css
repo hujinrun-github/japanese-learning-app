@@ -46,7 +46,14 @@
   background: var(--color-bg-surface);
 }
 
-.levelFilters,
+.catalogFacets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.catalogFilters,
 .catalogSearch,
 .catalogPagination {
   display: flex;
@@ -74,7 +81,7 @@
   border-color: var(--color-brand);
 }
 
-.levelFilters button[aria-pressed="true"],
+.catalogFilters button[aria-pressed="true"],
 .catalogSearch button[type="submit"] {
   border-color: var(--color-brand);
   background: var(--color-brand-light);
@@ -125,6 +132,6 @@
 
 @media (max-width: 480px) {
   .catalogControls { padding: var(--space-3); }
-  .levelFilters { gap: var(--space-1); }
-  .levelFilters button, .catalogPagination button { padding-inline: var(--space-2); }
+  .catalogFilters { gap: var(--space-1); }
+  .catalogFilters button, .catalogPagination button { padding-inline: var(--space-2); }
 }

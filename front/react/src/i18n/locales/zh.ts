@@ -633,6 +633,10 @@ const zh = {
     catalog: {
       level: 'JLPT 等级',
       all: '全部',
+      progress: '阅读进度',
+      allStatuses: '全部进度',
+      completed: '已完成',
+      incomplete: '未完成',
       search: '搜索',
       placeholder: '搜索标题或标签',
       clear: '清除',

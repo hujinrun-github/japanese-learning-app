@@ -633,6 +633,10 @@ const en = {
     catalog: {
       level: 'JLPT level',
       all: 'All levels',
+      progress: 'Reading progress',
+      allStatuses: 'All statuses',
+      completed: 'Completed',
+      incomplete: 'Incomplete',
       search: 'Search',
       placeholder: 'Search by title or tag',
       clear: 'Clear',

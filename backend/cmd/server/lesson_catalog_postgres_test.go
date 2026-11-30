@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -35,20 +36,32 @@ func TestPostgresLessonCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	for _, tt := range []struct {
-		name, query     string
-		total, returned int
-		firstTitle      string
+		name, query, body string
+		total, returned   int
+		firstTitle        string
 	}{
-		{"all levels", "", 524, 20, "日语阅读素材 1"},
-		{"last N2 page", "?level=N2&page=27", 522, 2, "日语阅读素材 521"},
-		{"tag search", "?level=N2&q=%E9%98%85%E8%AF%BB&size=5", 522, 5, "日语阅读素材 1"},
-		{"title search", "?q=%E3%81%8A%E4%BA%92%E3%81%84%E3%81%95%E3%81%BE", 1, 1, "お互いさま"},
-		{"empty level", "?level=N1", 0, 0, ""},
+		{"all levels", "", "", 524, 20, "日语阅读素材 1"},
+		{"last N2 page", "?level=N2&page=27", "", 522, 2, "日语阅读素材 521"},
+		{"tag search", "?level=N2&q=%E9%98%85%E8%AF%BB&size=5", "", 522, 5, "日语阅读素材 1"},
+		{"title search", "?q=%E3%81%8A%E4%BA%92%E3%81%84%E3%81%95%E3%81%BE", "", 1, 1, "お互いさま"},
+		{"empty level", "?level=N1", "", 0, 0, ""},
+		{"completed across pages", "?level=N2&size=1&page=2", `{"status":"completed","completed_ids":[1,22,523]}`, 2, 1, "日语阅读素材 22"},
+		{"incomplete with tag search", "?level=N2&q=%E9%98%85%E8%AF%BB&size=2", `{"status":"incomplete","completed_ids":[1,22,523]}`, 520, 2, "日语阅读素材 2"},
+		{"completed without records", "", `{"status":"completed","completed_ids":[]}`, 0, 0, ""},
+		{"incomplete without records", "?level=N5", `{"status":"incomplete","completed_ids":[]}`, 1, 1, "私の一日"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodGet, "/api/v1/lessons/catalog"+tt.query, nil)
+			method := http.MethodGet
+			if tt.body != "" {
+				method = http.MethodPost
+			}
+			req := httptest.NewRequest(method, "/api/v1/lessons/catalog"+tt.query, strings.NewReader(tt.body))
 			req.Header.Set("Authorization", "Bearer "+token)
+			if method == http.MethodPost {
+				req.Header.Set("Content-Type", "application/json")
+			}
 			rec := httptest.NewRecorder()
 			mux.ServeHTTP(rec, req)
 			if rec.Code != http.StatusOK {
@@ -67,4 +80,5 @@ func TestPostgresLessonCatalog(t *testing.T) {
 			}
 		})
 	}
+
 }
