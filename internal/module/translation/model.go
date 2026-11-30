@@ -60,6 +60,7 @@ type TranslationFeedback struct {
 // TranslationAssessment is the local result saved with a newly submitted answer.
 type TranslationAssessment struct {
 	Result              AssessmentResult     `json:"result"`
+	Issue               AssessmentIssue      `json:"issue,omitempty"`
 	GrammarExplanations []GrammarExplanation `json:"grammar_explanations,omitempty"`
 	GrammarSource       string               `json:"grammar_source,omitempty"`
 }

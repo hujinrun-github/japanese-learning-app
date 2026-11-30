@@ -479,13 +479,17 @@ func (s *TranslationStore) SaveRecord(r translation.TranslationRecord) (int64, e
 		if err := saveAttempt(tx); err != nil {
 			return err
 		}
+		explanation := "译文改变了原句的肯定或否定。"
+		if r.Assessment.Issue == translation.AssessmentIssueParticipant {
+			explanation = "译文改变了原句中明确的人物。"
+		}
 		_, err := mistake.NewStore(tx).Save(ctx, r.UserID, mistake.Input{
 			Module:        "translation",
 			ItemKey:       fmt.Sprintf("translation:%d", r.SentenceID),
 			Prompt:        sent.SourceText,
 			UserAnswer:    r.UserTranslation,
 			CorrectAnswer: reference,
-			Explanation:   "译文改变了原句的肯定或否定。",
+			Explanation:   explanation,
 			SourcePath:    fmt.Sprintf("/translation/practice?sentence_id=%d", r.SentenceID),
 		})
 		return err

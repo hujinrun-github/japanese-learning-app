@@ -1,6 +1,7 @@
 package translation
 
 import (
+	"regexp"
 	"strings"
 	"unicode"
 
@@ -18,35 +19,53 @@ const (
 	AssessmentNoReference    AssessmentResult = "no_reference"
 )
 
-// The rules replace known equivalent phrases in the target language. All
-// remaining text must still match, including negation, quantities and tense.
-func assessTranslation(direction, reference, answer string) AssessmentResult {
+type AssessmentIssue string
+
+const (
+	AssessmentIssuePolarity    AssessmentIssue = "polarity"
+	AssessmentIssueParticipant AssessmentIssue = "participant"
+)
+
+// Only confirmed differences are persisted as mistakes. The question provides
+// context where an expression or a participant could otherwise be ambiguous.
+func assessTranslation(direction, source, reference, answer string) TranslationAssessment {
 	expected := normalizeTranslation(reference)
 	if expected == "" {
-		return AssessmentNoReference
+		return TranslationAssessment{Result: AssessmentNoReference}
 	}
 	submitted := normalizeTranslation(answer)
 	if submitted == expected {
-		return AssessmentReferenceMatch
+		return TranslationAssessment{Result: AssessmentReferenceMatch}
 	}
 
-	expectedMeaning := canonicalTranslation(direction, expected)
-	submittedMeaning := canonicalTranslation(direction, submitted)
+	prompt := normalizeTranslation(source)
+	expectedMeaning := canonicalTranslation(direction, prompt, expected)
+	submittedMeaning := canonicalTranslation(direction, prompt, submitted)
 	if submittedMeaning == expectedMeaning {
-		return AssessmentEquivalent
+		return TranslationAssessment{Result: AssessmentEquivalent}
 	}
 	if oppositePolarity(direction, expectedMeaning, submittedMeaning) {
-		return AssessmentMeaningChanged
+		return TranslationAssessment{Result: AssessmentMeaningChanged, Issue: AssessmentIssuePolarity}
 	}
-	return AssessmentUnrecognized
+	if changedParticipant(direction, prompt, expectedMeaning, submittedMeaning) {
+		return TranslationAssessment{Result: AssessmentMeaningChanged, Issue: AssessmentIssueParticipant}
+	}
+	return TranslationAssessment{Result: AssessmentUnrecognized}
 }
 
-func canonicalTranslation(direction, value string) string {
+func canonicalTranslation(direction, source, value string) string {
 	switch Direction(direction) {
 	case DirectionCN2JP:
-		return japaneseEquivalents.Replace(value)
+		return canonicalJapanese(source, japaneseEquivalents.Replace(value))
 	case DirectionJP2CN:
 		value = chineseEquivalents.Replace(value)
+		if parts := loudSpeech.FindStringSubmatch(value); parts != nil {
+			aspect := parts[2]
+			if strings.HasSuffix(source, "話した") || strings.HasSuffix(source, "話しました") {
+				aspect = ""
+			}
+			return parts[1] + "说得很大声" + aspect
+		}
 		for _, suffix := range []string{"票价是多少钱", "票价是多少", "票价多少錢", "票价多少钱"} {
 			if prefix, ok := strings.CutSuffix(value, suffix); ok {
 				return prefix + "票价多少"
@@ -56,13 +75,87 @@ func canonicalTranslation(direction, value string) string {
 	return value
 }
 
+// Normalize sentence-final polite forms of existence without altering tense,
+// negation, or the distinction between animate and inanimate subjects.
+var japaneseExistenceEndings = [][2]string{
+	{"があります", "がある"}, {"がありません", "がない"},
+	{"がありました", "があった"}, {"がありませんでした", "がなかった"},
+	{"がいます", "がいる"}, {"がいません", "がいない"},
+	{"がいました", "がいた"}, {"がいませんでした", "がいなかった"},
+}
+
+func canonicalJapanese(source, value string) string {
+	location := strings.TrimPrefix(source, "在")
+	if strings.HasPrefix(location, "桌上") || strings.HasPrefix(location, "桌子上") {
+		if rest, ok := strings.CutPrefix(value, "机の上に"); ok {
+			value = "テーブルの上に" + rest
+		}
+	}
+	if strings.HasPrefix(source, "为什么") || strings.HasPrefix(source, "为何") {
+		for _, opening := range []string{"何で", "なんで", "どうして"} {
+			if rest, ok := strings.CutPrefix(value, opening); ok {
+				value = "なぜ" + rest
+				break
+			}
+		}
+		for _, ending := range []string{"のですか", "んですか", "のです?", "んです?", "のか?"} {
+			if rest, ok := strings.CutSuffix(value, ending); ok {
+				return rest + "のか"
+			}
+		}
+	}
+	for _, pair := range japaneseExistenceEndings {
+		if rest, ok := strings.CutSuffix(value, pair[0]); ok {
+			return rest + pair[1]
+		}
+	}
+	return value
+}
+
+var loudSpeech = regexp.MustCompile(`^([我你他她][们們]?|大家)?(?:(?:说得|说话得?|讲话得?)(?:很|非常)大声|(?:用(?:很|非常)大的声音|(?:很|非常)大声地)(?:说话|讲话))(了)?$`)
+
+// These patterns identify a leading, explicit third-person participant after
+// an optional question word. They exclude plural Chinese pronouns and 他人.
+var japaneseParticipant = regexp.MustCompile(`^(?:(?:なぜ|どうして|何で)[、,]?)?(彼女|彼)[はがをにの]`)
+var chineseParticipant = regexp.MustCompile(`^(?:(?:为什么|为何)[、,]?)?(她|他)(?:[^们們人]|$)`)
+
+func changedParticipant(direction, source, reference, answer string) bool {
+	if Direction(direction) != DirectionCN2JP && Direction(direction) != DirectionJP2CN {
+		return false
+	}
+	sourcePattern, targetPattern := chineseParticipant, japaneseParticipant
+	female, male := "她", "他"
+	if Direction(direction) == DirectionJP2CN {
+		sourcePattern, targetPattern = japaneseParticipant, chineseParticipant
+		female, male = "彼女", "彼"
+	}
+	sourceMatch := sourcePattern.FindStringSubmatch(source)
+	expected := targetPattern.FindStringSubmatchIndex(reference)
+	submitted := targetPattern.FindStringSubmatchIndex(answer)
+	if sourceMatch == nil || expected == nil || submitted == nil {
+		return false
+	}
+
+	expectedName, submittedName := reference[expected[2]:expected[3]], answer[submitted[2]:submitted[3]]
+	if expectedName == submittedName || reference[:expected[2]] != answer[:submitted[2]] ||
+		reference[expected[3]:] != answer[submitted[3]:] {
+		return false
+	}
+	// The reference must also agree with the explicit participant in the source.
+	expectedFemale := expectedName == "她" || expectedName == "彼女"
+	return (sourceMatch[1] == female && expectedFemale) || (sourceMatch[1] == male && !expectedFemale)
+}
+
 // Require the rest of the sentence to agree before flagging a known pair of
 // opposing endings. Unmatched rewrites stay available for manual comparison.
 func oppositePolarity(direction, reference, answer string) bool {
 	var endings [][2]string
 	switch Direction(direction) {
 	case DirectionCN2JP:
-		endings = [][2]string{{"ません", "ます"}, {"ませんでした", "ました"}, {"ではありません", "です"}}
+		endings = [][2]string{
+			{"ません", "ます"}, {"ませんでした", "ました"}, {"ではありません", "です"},
+			{"がない", "がある"}, {"がなかった", "があった"}, {"がいない", "がいる"}, {"がいなかった", "がいた"},
+		}
 	case DirectionJP2CN:
 		endings = [][2]string{{"不去", "要去"}, {"不可以", "可以"}, {"不同意", "同意"}}
 	}

@@ -273,8 +273,12 @@ func TestTranslationMistakesFollowLocalAssessment(t *testing.T) {
 	polarity := saveSentence(0, prompt, reference)
 	fare := saveSentence(1, "公交车票价多少？", "バス賃はいくらですか？")
 	noReference := saveSentence(2, "明天见。", "")
+	table := saveSentence(3, "桌上有一只橙子。", "テーブルの上にオレンジがある。")
+	person := saveSentence(4, "为什么她要做这种事情呢？", "何で彼女はそんなことをしたのか。")
+	unknownPerson := saveSentence(5, "为什么要做这种事情呢？", "何で彼女はそんなことをしたのか。")
+	specificTable := saveSentence(6, "餐桌上有一只橙子。", "食卓の上にオレンジがある。")
 
-	submit := func(id int64, answer string, want translation.AssessmentResult) {
+	submit := func(t *testing.T, id int64, answer string, want translation.AssessmentResult) {
 		t.Helper()
 		res := env.request(t, http.MethodPost, "/api/v1/translation/submit", env.token1,
 			fmt.Sprintf(`{"sentence_id":%d,"user_translation":%q}`, id, answer), http.StatusOK)
@@ -297,9 +301,13 @@ func TestTranslationMistakesFollowLocalAssessment(t *testing.T) {
 		{polarity, reference, translation.AssessmentReferenceMatch},
 		{fare, "バスの運賃はいくらでしょうか。", translation.AssessmentEquivalent},
 		{noReference, "また明日。", translation.AssessmentNoReference},
+		{table, "机の上にオレンジがあります", translation.AssessmentEquivalent},
+		{person, "どうして彼女はそんなことをしたんですか。", translation.AssessmentEquivalent},
+		{unknownPerson, "なぜ彼はそんなことをしたんです？", translation.AssessmentUnrecognized},
+		{specificTable, "机の上にオレンジがあります。", translation.AssessmentUnrecognized},
 	} {
 		t.Run(string(tc.want), func(t *testing.T) {
-			submit(tc.id, tc.answer, tc.want)
+			submit(t, tc.id, tc.answer, tc.want)
 			if page := env.list(t, env.token1, "?module=translation&status=all"); page.Total != 0 {
 				t.Fatalf("unexpected translation mistakes: %+v", page)
 			}
@@ -310,7 +318,7 @@ func TestTranslationMistakesFollowLocalAssessment(t *testing.T) {
 		`{"module":"translation","item_key":"translation:999","prompt":"试题","user_answer":"试答"}`, http.StatusBadRequest)
 
 	const wrongAnswer = "今日は行きます。"
-	submit(polarity, wrongAnswer, translation.AssessmentMeaningChanged)
+	submit(t, polarity, wrongAnswer, translation.AssessmentMeaningChanged)
 	page := env.list(t, env.token1, "?module=translation")
 	if page.Total != 1 || len(page.Items) != 1 {
 		t.Fatalf("wrong answer was not collected: %+v", page)
@@ -335,12 +343,12 @@ func TestTranslationMistakesFollowLocalAssessment(t *testing.T) {
 	}
 
 	env.request(t, http.MethodPatch, fmt.Sprintf("/api/v1/mistakes/%d", item.ID), env.token1, `{"status":"mastered"}`, http.StatusOK)
-	submit(polarity, "行きません。", translation.AssessmentUnrecognized)
+	submit(t, polarity, "行きません。", translation.AssessmentUnrecognized)
 	page = env.list(t, env.token1, "?module=translation&status=mastered")
 	if page.Total != 1 || len(page.Items) != 1 || page.Items[0].WrongCount != 1 {
 		t.Fatalf("self-check changed a mastered mistake: %+v", page)
 	}
-	submit(polarity, "今日は行きます！", translation.AssessmentMeaningChanged)
+	submit(t, polarity, "今日は行きます！", translation.AssessmentMeaningChanged)
 	page = env.list(t, env.token1, "?module=translation")
 	if page.Total != 1 || len(page.Items) != 1 || page.Items[0].ID != item.ID ||
 		page.Items[0].WrongCount != 2 || page.Items[0].UserAnswer != "今日は行きます！" {
@@ -362,4 +370,18 @@ func TestTranslationMistakesFollowLocalAssessment(t *testing.T) {
 	if attempts != 5 {
 		t.Fatalf("mistake write failed but number of saved attempts = %d, want 5", attempts)
 	}
+
+	submit(t, person, "なぜ彼はそんなことをしたんです？", translation.AssessmentMeaningChanged)
+	page = env.list(t, env.token1, "?module=translation&status=all")
+	wantItem := fmt.Sprintf("translation:%d", person)
+	for _, item := range page.Items {
+		if item.ItemKey == wantItem {
+			if item.Explanation != "译文改变了原句中明确的人物。" || item.WrongCount != 1 {
+				t.Fatalf("incorrect participant mistake: %+v", item)
+			}
+			return
+		}
+	}
+	t.Fatalf("participant mistake was not collected: %+v", page)
+
 }
