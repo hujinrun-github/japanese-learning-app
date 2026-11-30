@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { TopNavBar } from './TopNavBar'
 import { BottomTabBar } from './BottomTabBar'
 import { ContextualSearchProvider } from '@/pages/search/ContextualSearch'
+import ContextualSearchDialog from '@/pages/search/ContextualSearchDialog'
 import { FavoritesProvider } from '@/pages/favorites/FavoritesProvider'
 import styles from './PageShell.module.css'
 
@@ -17,7 +18,7 @@ export function PageShell({ children, title }: PageShellProps) {
 
   return (
     <FavoritesProvider>
-      <ContextualSearchProvider>
+      <ContextualSearchProvider dialog={ContextualSearchDialog}>
         <div className={styles.shell}>
           <TopNavBar />
           <main className={styles.main}>{children}</main>
