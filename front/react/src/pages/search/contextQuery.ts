@@ -22,7 +22,17 @@ function asElement(node: Node) {
   return node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentElement
 }
 
-export function getDictionarySelection(selection: Selection | null) {
+export function selectedControlKeyword(value: string, start: number | null, end: number | null) {
+  if (start === null || end === null || start < 0 || start >= end || end > value.length) return ''
+  return selectionKeyword(value.slice(start, end))
+}
+
+export function getDictionarySelection(selection: Selection | null, activeElement?: Element | null) {
+  if (activeElement?.matches('input, textarea')) {
+    if (!activeElement.matches(textSelector)) return ''
+    const control = activeElement as HTMLInputElement | HTMLTextAreaElement
+    return selectedControlKeyword(control.value, control.selectionStart, control.selectionEnd)
+  }
   if (!selection || selection.isCollapsed || selection.rangeCount !== 1) return ''
   const range = selection.getRangeAt(0)
   const source = asElement(range.startContainer)?.closest(textSelector)

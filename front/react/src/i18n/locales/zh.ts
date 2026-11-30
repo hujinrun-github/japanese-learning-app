@@ -162,6 +162,8 @@ const zh = {
     },
   },
   translation: {
+    lookupHint: '选中题目、答案或参考译文中的词语，即可查词释义。',
+    yourAnswer: '你的译文',
     backToQuestion: '返回本题',
     backToPractice: '返回翻译练习',
     backToMistakes: '返回错题本',
