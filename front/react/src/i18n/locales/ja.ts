@@ -622,6 +622,18 @@ const ja = {
       loading: 'テーマを読み込み中',
     },
   },
+  listening: {
+    dictation: {
+      open: '書き取り',
+      collapse: '書き取りを閉じる',
+      answer: '第 {{number}} 文の書き取り',
+      placeholder: '聞こえた日本語を入力',
+      submit: '採点する',
+      score: '書き取りスコア {{score}} / 100',
+      reference: '参考文',
+      retry: 'もう一度書き取る',
+    },
+  },
   lesson: {
     title: 'テキスト読解',
     chars: '{{count}} 文字',

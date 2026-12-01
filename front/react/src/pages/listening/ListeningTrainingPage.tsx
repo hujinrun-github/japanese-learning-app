@@ -13,6 +13,7 @@ import { useLookup } from '@/pages/search/useLookup'
 import type { ListeningAttempt, ListeningKnowledgeLinks, ListeningPhase, ListeningSession, ListeningStage, SaveListeningProgress } from '@/types/listening'
 import { answerList, audioSourceLabel, canSubmitAnswers, formatDueDate, getListeningFilters, getListeningStepAction, listeningPath, needsBlindBaseline, nextUnpracticedMaterial, restoreExercise, sentenceBounds, shouldReportPlaybackError, STAGE_LABELS } from './listeningFlow'
 import { ListeningQuestions } from './ListeningQuestions'
+import { ListeningSentenceDictation } from './ListeningSentenceDictation'
 import styles from './ListeningPage.module.css'
 
 type Exercise = ReturnType<typeof restoreExercise>
@@ -429,7 +430,12 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
           {showJapanese ? <p lang="ja" className={styles.japanese} data-dictionary-text>{japanese}</p> : <p className={styles.hiddenText}>日文已隐藏，先试着听一遍</p>}
           {showChinese && <p className={styles.translation}>{sentence.chinese || '暂无中文译文'}</p>}
           {showJapanese && <PracticeKnowledgeLinks links={knowledge?.sentences?.[sentence.index]} />}
-          <div className={styles.sentenceActions}><button type="button" disabled={!bounds || !mediaURL} onClick={() => playSentence(sentence.index)}>▶️ 播放这句</button><button type="button" disabled={!bounds || !mediaURL} onClick={() => playSentence(sentence.index, true)}>🐢 0.75× 慢听</button>{showJapanese && japanese.trim() && <DictionaryButton text={japanese} />}{!bounds && <small>时间轴待补充，可使用整段音频</small>}</div>
+          <ListeningSentenceDictation key={session.progress.cycle} sentence={sentence} reference={japanese} hasMedia={!!mediaURL}>
+            <button type="button" disabled={!bounds || !mediaURL} onClick={() => playSentence(sentence.index)}>▶️ 播放这句</button>
+            <button type="button" disabled={!bounds || !mediaURL} onClick={() => playSentence(sentence.index, true)}>🐢 0.75× 慢听</button>
+            {showJapanese && japanese.trim() && <DictionaryButton text={japanese} />}
+            {!bounds && <small>时间轴待补充，可使用整段音频</small>}
+          </ListeningSentenceDictation>
         </article>
       })}</div>
       {blind && <div className={styles.baseline}><h3>首次理解：{blind.correct_count}/{blind.total} 题</h3><ListeningQuestions questions={questions} answers={{}} result={blind} knowledgeLinks={knowledge?.questions} onAnswer={() => undefined} onEvidence={(index) => playSentence(index)} /></div>}

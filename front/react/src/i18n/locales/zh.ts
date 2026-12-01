@@ -622,6 +622,18 @@ const zh = {
       loading: '正在加载主题',
     },
   },
+  listening: {
+    dictation: {
+      open: '听写',
+      collapse: '收起听写',
+      answer: '第 {{number}} 句听写',
+      placeholder: '写下听到的日文',
+      submit: '提交评分',
+      score: '听写得分 {{score}} / 100',
+      reference: '参考原文',
+      retry: '再听写一次',
+    },
+  },
   lesson: {
     title: '课文阅读',
     chars: '{{count}} 字',
