@@ -34,6 +34,15 @@ func TestTranslationPracticeLocalAssessment(t *testing.T) {
 	}{
 		{name: "equivalent Chinese answer", source: "バスの運賃はいくらですか？", reference: "公车票价多少？", answer: "公交车的票价是多少钱？", want: translation.AssessmentEquivalent},
 		{name: "equivalent Japanese answer", source: "公车票价多少？", reference: "バス賃はいくらですか？", answer: "バスの運賃はいくらでしょうか。", japanese: true, readings: map[string]string{"賃": "ちん"}, want: translation.AssessmentEquivalent},
+		{
+			name: "equivalent plain Japanese ending", source: "我会很快跟你联络。",
+			reference: "近いうちに連絡します。", answer: "近いうちに連絡する。",
+			japanese: true, readings: map[string]string{"近い": "ちかい", "連絡": "れんらく"}, want: translation.AssessmentEquivalent,
+		},
+		{
+			name: "equivalent Chinese request", source: "お願いだからそんなこと言わないで。",
+			reference: "请你不要说这个。", answer: "请不要说那样的话。", want: translation.AssessmentEquivalent,
+		},
 		{name: "Japanese source grammar still available", source: "激しい雨が降っています。", reference: "雨下得很大。", answer: "雨下得真大。", want: translation.AssessmentUnrecognized, wantGrammar: "local"},
 		{name: "negative ending changes meaning", source: "今天不去。", reference: "今日は行きません。", answer: "今日は行きます。", japanese: true, readings: map[string]string{"今日": "きょう", "行き": "いき"}, want: translation.AssessmentMeaningChanged},
 		{name: "no reference available", source: "今日は晴れです。", answer: "今天是晴天。", want: translation.AssessmentNoReference},
