@@ -13,7 +13,7 @@ export interface CatalogFilters {
 }
 
 export interface LessonCatalogPage {
-  items: Pick<LessonSummary, 'id' | 'title' | 'jlpt_level' | 'tags' | 'char_count'>[]
+  items: (Pick<LessonSummary, 'id' | 'title' | 'jlpt_level' | 'tags' | 'char_count'> & { completed: boolean })[]
   total: number
   page: number
   size: number
