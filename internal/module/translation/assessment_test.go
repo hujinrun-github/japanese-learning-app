@@ -76,12 +76,132 @@ func TestAssessTranslationWithSource(t *testing.T) {
 			source: "你是用什么开的门？", reference: "何でドアを開けたんですか。", answer: "なぜドアを開けたんですか。",
 			want: AssessmentUnrecognized,
 		},
+		{
+			name: "romantic description with equivalent wording and politeness", direction: "cn2jp",
+			source: "他是个多情的人。", reference: "彼は惚れっぽい人だ。", answer: "彼は多情な人です。",
+			want: AssessmentEquivalent,
+		},
+		{
+			name: "romantic description in kana", direction: "cn2jp",
+			source: "她是一个多情的人。", reference: "彼女は多情な人だ。", answer: "彼女はほれっぽいひとです。",
+			want: AssessmentEquivalent,
+		},
+		{
+			name: "romantic description with changed participant", direction: "cn2jp",
+			source: "他是个多情的人。", reference: "彼は惚れっぽい人だ。", answer: "彼女は多情な人です。",
+			want: AssessmentMeaningChanged, issue: AssessmentIssueParticipant,
+		},
+		{
+			name: "do not generalize romantic wording to other prompts", direction: "cn2jp",
+			source: "他是个感情丰富的人。", reference: "彼は多情な人だ。", answer: "彼は惚れっぽい人です。",
+			want: AssessmentUnrecognized,
+		},
+		{
+			name: "romantic description with changed tense", direction: "cn2jp",
+			source: "他是个多情的人。", reference: "彼は惚れっぽい人だ。", answer: "彼は多情な人でした。",
+			want: AssessmentUnrecognized,
+		},
+		{
+			name: "romantic description with added meaning", direction: "cn2jp",
+			source: "他是个多情的人。", reference: "彼は惚れっぽい人だ。", answer: "彼は浮気性の人です。",
+			want: AssessmentUnrecognized,
+		},
+		{
+			name: "campus alcohol prohibition", direction: "cn2jp",
+			source: "在校园内饮酒是被禁止的。", reference: "キャンパス内での飲酒は禁止されている。", answer: "学校の中で酒を飲むのが禁止です。",
+			want: AssessmentEquivalent,
+		},
+		{
+			name: "permission is not prohibition", direction: "cn2jp",
+			source: "在校园内饮酒是被禁止的。", reference: "キャンパス内での飲酒は禁止されている。", answer: "学校の中で酒を飲んでもいいです。",
+			want: AssessmentUnrecognized,
+		},
+		{
+			name: "request not to say something", direction: "jp2cn",
+			source: "お願いだからそんなこと言わないで。", reference: "请你不要说这个。", answer: "请不要说那样的话。",
+			want: AssessmentEquivalent,
+		},
+		{
+			name: "request with a different addressee", direction: "jp2cn",
+			source: "お願いだからそんなこと言わないで。", reference: "请你不要说这个。", answer: "请他不要说那样的话。",
+			want: AssessmentUnrecognized,
+		},
+		{
+			name: "Chinese additive conjunction", direction: "jp2cn",
+			source: "彼は遅刻したばかりか、謝りもしませんでした。", reference: "他不但迟到，连道歉都没有。", answer: "他不仅迟到，连道歉都没有。",
+			want: AssessmentEquivalent,
+		},
+		{
+			name: "Chinese additive conjunction for bakaridenaku", direction: "jp2cn",
+			source: "読書は知識を増やすばかりでなく、想像力を育てる力もある。", reference: "读书不仅能增长知识，还能培养想象力。", answer: "读书不但能增长知识，还能培养想象力。",
+			want: AssessmentEquivalent,
+		},
+		{
+			name: "Chinese wording for no way to do something", direction: "jp2cn",
+			source: "口座番号が分からず、送金しようがない。", reference: "不知道账号，想汇款也没有办法。", answer: "不知道账号，想汇款也没办法。",
+			want: AssessmentEquivalent,
+		},
+		{
+			name: "Chinese bus wording preserves the same transport", direction: "jp2cn",
+			source: "ニックはバスに間に合うように急いだ。", reference: "尼克急忙地赶上了公共汽车。", answer: "尼克急忙地赶上了公交车。",
+			want: AssessmentEquivalent,
+		},
+		{
+			name: "similar looking conjunctions without additive context", direction: "jp2cn",
+			source: "「不但」を使って例を挙げてください。", reference: "请用「不但」举个例子。", answer: "请用「不仅」举个例子。",
+			want: AssessmentUnrecognized,
+		},
+		{
+			name: "common Japanese kanji and kana spellings", direction: "cn2jp",
+			source: "最近，在公园玩耍的孩子少了。", reference: "最近、公園で遊ぶ子供が減った。", answer: "最近、公園で遊ぶ子どもが減った。",
+			want: AssessmentEquivalent,
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got := assessTranslation(tc.direction, tc.source, tc.reference, tc.answer)
 			if got.Result != tc.want || got.Issue != tc.issue {
 				t.Fatalf("assessment = %q (%q), want %q (%q)", got.Result, got.Issue, tc.want, tc.issue)
+			}
+		})
+	}
+}
+
+func TestJapaneseRegisterVariants(t *testing.T) {
+	tests := []struct {
+		name, reference, answer string
+		want                    AssessmentResult
+	}{
+		{"negative verb with polite copula", "彼は詩人にすぎない。", "彼は詩人にすぎないです。", AssessmentEquivalent},
+		{"nominal predicate", "彼は詩人だ。", "彼は詩人です。", AssessmentEquivalent},
+		{"past copula", "学校の先生でした。", "学校の先生だった。", AssessmentEquivalent},
+		{"copula after obligation", "君はもう少し早く来るべきだった。", "君はもう少し早く来るべきでした。", AssessmentEquivalent},
+		{"copula after particle", "聞こえる音は時計のカチカチという音だけだった。", "聞こえる音は時計のカチカチという音だけでした。", AssessmentEquivalent},
+		{"copula with adverb predicate", "上司の反応は今ひとつだった。", "上司の反応は今ひとつでした。", AssessmentEquivalent},
+		{"copula after verbal noun", "あの言葉は大きな励ましだった。", "あの言葉は大きな励ましでした。", AssessmentEquivalent},
+		{"verb", "駅から学校まで歩いて十分かかります。", "駅から学校まで歩いて十分かかる。", AssessmentEquivalent},
+		{"verb with alternate dictionary forms", "危険区域への立ち入りは慎重を要する。", "危険区域への立ち入りは慎重を要します。", AssessmentEquivalent},
+		{"progressive", "これに対して、農村の人口は減り続けている。", "これに対して、農村の人口は減り続けています。", AssessmentEquivalent},
+		{"past verb", "提案を読んだ。", "提案を読みました。", AssessmentEquivalent},
+		{"negative verb", "この店では使わない。", "この店では使いません。", AssessmentEquivalent},
+		{"past negative verb", "提案を読まなかった。", "提案を読みませんでした。", AssessmentEquivalent},
+		{"past adjective", "試験は難しかった。", "試験は難しかったです。", AssessmentEquivalent},
+		{"negative adjective", "この本は高くない。", "この本は高くないです。", AssessmentEquivalent},
+		{"verb tense matters", "提案を読んだ。", "提案を読みます。", AssessmentUnrecognized},
+		{"copula tense matters", "学校の先生だ。", "学校の先生でした。", AssessmentUnrecognized},
+		{"same-register polarity comparison still applies", "この店では使います。", "この店では使いません。", AssessmentMeaningChanged},
+		{"different-register polarity is not equivalent", "この店では使う。", "この店では使いません。", AssessmentUnrecognized},
+		{"progressive aspect matters", "農村の人口は減っている。", "農村の人口は減ります。", AssessmentUnrecognized},
+		{"similar reading with different verb", "髪を切る。", "髪を着ます。", AssessmentUnrecognized},
+		{"subjects still match", "彼は詩人だ。", "彼女は詩人です。", AssessmentUnrecognized},
+		{"past verb suffix is not a copula", "提案を読んだ。", "提案を読んです。", AssessmentUnrecognized},
+		{"invalid past conjugation", "提案を読みました。", "提案を読んた。", AssessmentUnrecognized},
+		{"question is not a statement", "彼は詩人だ。", "彼は詩人です？", AssessmentUnrecognized},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := assessTranslation("cn2jp", "", tc.reference, tc.answer).Result; got != tc.want {
+				t.Fatalf("assessment = %q, want %q", got, tc.want)
 			}
 		})
 	}

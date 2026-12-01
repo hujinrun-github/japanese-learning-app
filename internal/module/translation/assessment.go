@@ -41,7 +41,8 @@ func assessTranslation(direction, source, reference, answer string) TranslationA
 	prompt := normalizeTranslation(source)
 	expectedMeaning := canonicalTranslation(direction, prompt, expected)
 	submittedMeaning := canonicalTranslation(direction, prompt, submitted)
-	if submittedMeaning == expectedMeaning {
+	if submittedMeaning == expectedMeaning ||
+		(Direction(direction) == DirectionCN2JP && sameJapaneseRegisterVariant(expectedMeaning, submittedMeaning)) {
 		return TranslationAssessment{Result: AssessmentEquivalent}
 	}
 	if oppositePolarity(direction, expectedMeaning, submittedMeaning) {
@@ -58,7 +59,16 @@ func canonicalTranslation(direction, source, value string) string {
 	case DirectionCN2JP:
 		return canonicalJapanese(source, japaneseEquivalents.Replace(value))
 	case DirectionJP2CN:
+		if source == "お願いだからそんなこと言わないで" {
+			switch value {
+			case "请你不要说这个", "请不要说这个", "请你不要说那样的话", "请不要说那样的话":
+				return "请不要说那样的话"
+			}
+		}
 		value = chineseEquivalents.Replace(value)
+		if additiveJapanese.MatchString(source) {
+			value = strings.ReplaceAll(value, "不但", "不仅")
+		}
 		if parts := loudSpeech.FindStringSubmatch(value); parts != nil {
 			aspect := parts[2]
 			if strings.HasSuffix(source, "話した") || strings.HasSuffix(source, "話しました") {
@@ -84,7 +94,21 @@ var japaneseExistenceEndings = [][2]string{
 	{"がいました", "がいた"}, {"がいませんでした", "がいなかった"},
 }
 
+var easilySmittenDescription = regexp.MustCompile(`^((?:彼女|彼)[はが])(?:多情な|惚れっぽい|ほれっぽい)(?:人|ひと)(?:だ|です)$`)
+
 func canonicalJapanese(source, value string) string {
+	// 多情 can also describe depth of feeling, so scope this equivalence to the prompt.
+	switch source {
+	case "他是个多情的人", "他是一个多情的人", "她是个多情的人", "她是一个多情的人":
+		if parts := easilySmittenDescription.FindStringSubmatch(value); parts != nil {
+			return parts[1] + "惚れっぽい人だ"
+		}
+	case "在校园内饮酒是被禁止的":
+		switch value {
+		case "学校の中で酒を飲むのが禁止だ", "学校の中で酒を飲むのが禁止です":
+			return "キャンパス内での飲酒は禁止されている"
+		}
+	}
 	location := strings.TrimPrefix(source, "在")
 	if strings.HasPrefix(location, "桌上") || strings.HasPrefix(location, "桌子上") {
 		if rest, ok := strings.CutPrefix(value, "机の上に"); ok {
@@ -113,6 +137,7 @@ func canonicalJapanese(source, value string) string {
 }
 
 var loudSpeech = regexp.MustCompile(`^([我你他她][们們]?|大家)?(?:(?:说得|说话得?|讲话得?)(?:很|非常)大声|(?:用(?:很|非常)大的声音|(?:很|非常)大声地)(?:说话|讲话))(了)?$`)
+var additiveJapanese = regexp.MustCompile(`ばかりか|ばかりでなく|うえに|上に|だけでなく|のみならず|もとより|に加えて|どころか`)
 
 // These patterns identify a leading, explicit third-person participant after
 // an optional question word. They exclude plural Chinese pronouns and 他人.
@@ -180,6 +205,8 @@ var japaneseEquivalents = strings.NewReplacer(
 	"いくらでしょうか", "いくらですか",
 	"何時から始まりますか", "何時に始まりますか",
 	"冷蔵庫の中に", "冷蔵庫に",
+	"子ども", "子供",
+	"友だち", "友達",
 )
 
 var chineseEquivalents = strings.NewReplacer(
@@ -188,11 +215,13 @@ var chineseEquivalents = strings.NewReplacer(
 	"公共汽车票价", "公交车票价",
 	"公车票价", "公交车票价",
 	"巴士票价", "公交车票价",
+	"公共汽车", "公交车",
 	"要是没有下雨", "如果没下雨",
 	"如果没有下雨", "如果没下雨",
 	"要是没下雨", "如果没下雨",
 	"什么时候", "何时",
 	"自行车", "脚踏车",
+	"没有办法", "没办法",
 )
 
 func normalizeTranslation(value string) string {
