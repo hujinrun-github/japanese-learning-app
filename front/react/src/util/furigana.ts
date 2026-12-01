@@ -5,7 +5,7 @@ const KATAKANA_START = 0x30A1
 const HIRAGANA_START = 0x3041
 const KATAKANA_END = 0x30F6
 
-function katakanaToHiragana(s: string): string {
+export function katakanaToHiragana(s: string): string {
   let result = ''
   for (const ch of s) {
     const code = ch.charCodeAt(0)

@@ -622,6 +622,18 @@ const en = {
       loading: 'Loading topics',
     },
   },
+  listening: {
+    dictation: {
+      open: 'Dictation',
+      collapse: 'Hide dictation',
+      answer: 'Sentence {{number}} dictation',
+      placeholder: 'Type the Japanese you hear',
+      submit: 'Score my answer',
+      score: 'Dictation score {{score}} / 100',
+      reference: 'Reference sentence',
+      retry: 'Try again',
+    },
+  },
   lesson: {
     title: 'Reading',
     chars: '{{count}} chars',
