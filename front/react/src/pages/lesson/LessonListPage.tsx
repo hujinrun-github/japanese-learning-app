@@ -7,9 +7,10 @@ import { Badge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Spinner } from '@/components/ui/Spinner'
 import {
-  CATALOG_LEVELS, CATALOG_SIZE, CATALOG_STATUSES, catalogParams, getCatalogFilters, getCompletedLessonIDs, lessonReadKey,
+  CATALOG_LEVELS, CATALOG_SIZE, CATALOG_STATUSES, catalogParams, getCatalogFilters,
   type CatalogFilters, type LessonCatalogPage,
 } from './lessonCatalog'
+import { getCompletedLessonIDs, isLessonCompleted } from './lessonTranslationProgress'
 import styles from './LessonPage.module.css'
 
 type LoadResult =
@@ -136,8 +137,8 @@ export function LessonListPage() {
               >
                 <div className={styles.lessonLeft}>
                   <div className={styles.lessonTitle}>
-                    {userId !== undefined && localStorage.getItem(lessonReadKey(userId, lesson.id)) === '1' && (
-                      <span className={styles.readMark} title={t('lesson.catalog.read')} aria-label={t('lesson.catalog.read')}>✓</span>
+                    {userId !== undefined && isLessonCompleted(localStorage, userId, lesson.id) && (
+                      <span className={styles.readMark} title={t('lesson.catalog.completed')} aria-label={t('lesson.catalog.completed')}>✓</span>
                     )}
                     <span lang="ja">{lesson.title}</span>
                   </div>

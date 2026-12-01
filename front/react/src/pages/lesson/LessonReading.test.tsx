@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import zh from '@/i18n/locales/zh'
 import type { Sentence } from '@/types/api'
 import { LessonReading } from './LessonReading'
+import styles from './LessonReading.module.css'
 
 const i18n = createInstance()
 
@@ -56,6 +57,42 @@ describe('LessonReading', () => {
 
   it('keeps legacy unmarked lessons as one vertical paragraph', () => {
     expect(renderLesson().match(/data-lesson-paragraph="\d+"/g)).toHaveLength(1)
+  })
+
+  it('offers translation practice without revealing Chinese answers in vertical mode', () => {
+    const html = renderLesson()
+    expect(html).toMatch(/aria-pressed="false"[^>]*>翻译练习<\/button>/)
+    expect(html).not.toContain('早上了。')
+  })
+
+  it.each([
+    { layout: 'vertical', anchor: null },
+    { layout: 'parallel', anchor: 'sentence-0' },
+  ])('marks small tsu in body text and ruby in $layout reading', ({ anchor }) => {
+    const lesson: Sentence[] = [{
+      index: 0,
+      tokens: [
+        { surface: '学校', reading: 'がっこう' },
+        { surface: 'へ行って、ピッツァを食べた。', reading: '' },
+        { surface: 'ﾊｯ', reading: '' },
+      ],
+      chinese: '去学校吃了披萨。',
+      start_ms: 0,
+      end_ms: 0,
+    }]
+    const html = renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <LessonReading lessonId={1} sentences={lesson} sentenceAnchor={anchor} />
+      </I18nextProvider>,
+    )
+
+    const marker = (kana: string) => `<span class="${styles.sokuon}">${kana}</span>`
+    expect(html).toContain(`<rt>が${marker('っ')}こう</rt>`)
+    expect(html).toContain(`へ行${marker('っ')}て、ピ${marker('ッ')}ツァを食べた。`)
+    expect(html).toContain(`ﾊ${marker('ｯ')}`)
+    expect(html).not.toContain(marker('ツ'))
+    expect([...html.matchAll(/data-lesson-offset="(\d+)"/g)].map((match) => Number(match[1])))
+      .toEqual([0, 2, 16])
   })
 
   it('splits marked paragraphs without resetting annotation offsets', () => {

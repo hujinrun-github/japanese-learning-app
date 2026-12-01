@@ -40,24 +40,3 @@ export function catalogParams({ level, status, q, page }: CatalogFilters): URLSe
   if (page > 1) params.set('page', String(page))
   return params
 }
-
-function lessonReadPrefix(userId: number): string {
-  return `lesson_read_${userId}_`
-}
-
-export function lessonReadKey(userId: number, lessonId: number): string {
-  return `${lessonReadPrefix(userId)}${lessonId}`
-}
-
-export function getCompletedLessonIDs(storage: Pick<Storage, 'length' | 'key' | 'getItem'>, userId: number): number[] {
-  const prefix = lessonReadPrefix(userId)
-  const ids: number[] = []
-  for (let index = 0; index < storage.length; index++) {
-    const key = storage.key(index)
-    if (!key?.startsWith(prefix) || storage.getItem(key) !== '1') continue
-    const suffix = key.slice(prefix.length)
-    const id = Number(suffix)
-    if (/^[1-9]\d*$/.test(suffix) && Number.isSafeInteger(id)) ids.push(id)
-  }
-  return ids
-}

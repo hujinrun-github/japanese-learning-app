@@ -8,7 +8,6 @@ import { ErrataButton } from '@/components/ui/ErrataButton'
 import { Spinner } from '@/components/ui/Spinner'
 import type { Lesson } from '@/types/api'
 import { LessonReading } from './LessonReading'
-import { lessonReadKey } from './lessonCatalog'
 import styles from './LessonPage.module.css'
 
 export function LessonDetailPage() {
@@ -32,7 +31,6 @@ export function LessonDetailPage() {
         const data = await apiFetch<Lesson>('GET', `/api/v1/lessons/${id}`)
         if (ignore) return
         setLesson(data)
-        markLessonRead(data.id)
       } catch (err) {
         if (!ignore) setError(err instanceof Error ? err.message : 'Failed to load')
       } finally {
@@ -98,17 +96,4 @@ export function LessonDetailPage() {
       <LessonReading key={`${lesson.id}:${sentenceAnchor ?? ''}`} lessonId={lesson.id} sentences={lesson.sentences} sentenceAnchor={sentenceAnchor} />
     </div>
   )
-}
-
-function markLessonRead(lessonID: number) {
-  const userRaw = localStorage.getItem('user')
-  if (!userRaw) return
-  try {
-    const user = JSON.parse(userRaw) as { id?: number }
-    if (user.id) {
-      localStorage.setItem(lessonReadKey(user.id, lessonID), '1')
-    }
-  } catch {
-    // Ignore malformed legacy localStorage.
-  }
 }

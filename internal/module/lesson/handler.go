@@ -22,13 +22,16 @@ func NewLessonHandler(svc *LessonService) *LessonHandler {
 
 // RegisterRoutes registers lesson routes onto the provided mux.
 // Routes:
-//   GET  /api/v1/lessons?level=N5         → ListSummaries
-//   GET  /api/v1/lessons/{id}             → GetDetail
-//   GET  /api/v1/lessons/{id}/sentences   → GetSentences
+//
+//	GET  /api/v1/lessons?level=N5         → ListSummaries
+//	GET  /api/v1/lessons/{id}             → GetDetail
+//	GET  /api/v1/lessons/{id}/sentences   → GetSentences
+//	POST /api/v1/lessons/{id}/sentences/{index}/translation → GradeTranslation
 func (h *LessonHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/lessons", h.handleListSummaries)
 	mux.HandleFunc("GET /api/v1/lessons/{id}", h.handleGetDetail)
 	mux.HandleFunc("GET /api/v1/lessons/{id}/sentences", h.handleGetSentences)
+	mux.HandleFunc("POST /api/v1/lessons/{id}/sentences/{index}/translation", h.handleGradeTranslation)
 }
 
 func (h *LessonHandler) handleListSummaries(w http.ResponseWriter, r *http.Request) {
