@@ -33,7 +33,7 @@ func TestAssessTranslation(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := assessTranslation(tc.direction, "", tc.reference, tc.answer).Result; string(got) != tc.want {
+			if got := AssessTranslation(tc.direction, "", tc.reference, tc.answer).Result; string(got) != tc.want {
 				t.Errorf("assessment = %q, want %q", got, tc.want)
 			}
 		})
@@ -159,7 +159,7 @@ func TestAssessTranslationWithSource(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := assessTranslation(tc.direction, tc.source, tc.reference, tc.answer)
+			got := AssessTranslation(tc.direction, tc.source, tc.reference, tc.answer)
 			if got.Result != tc.want || got.Issue != tc.issue {
 				t.Fatalf("assessment = %q (%q), want %q (%q)", got.Result, got.Issue, tc.want, tc.issue)
 			}
@@ -200,7 +200,7 @@ func TestJapaneseRegisterVariants(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := assessTranslation("cn2jp", "", tc.reference, tc.answer).Result; got != tc.want {
+			if got := AssessTranslation("cn2jp", "", tc.reference, tc.answer).Result; got != tc.want {
 				t.Fatalf("assessment = %q, want %q", got, tc.want)
 			}
 		})

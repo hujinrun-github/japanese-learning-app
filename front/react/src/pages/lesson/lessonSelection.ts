@@ -9,6 +9,8 @@ export interface LessonSelection extends TextRange {
   quote: string
 }
 
+export type IndexedSentence = ReturnType<typeof indexLessonText>[number]
+
 export function indexLessonText(sentences: Sentence[]) {
   let offset = 0
   return sentences.map((sentence) => {

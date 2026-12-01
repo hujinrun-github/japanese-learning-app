@@ -140,7 +140,7 @@ func (s *TranslationService) SubmitTranslation(ctx context.Context, userID int64
 	}
 
 	reference := strings.TrimSpace(sent.ReferenceTranslation)
-	assessment := assessTranslation(sent.Direction, sent.SourceText, reference, userTranslation)
+	assessment := AssessTranslation(sent.Direction, sent.SourceText, reference, userTranslation)
 	assessment.GrammarSource, assessment.GrammarExplanations = referenceGrammar(*sent, reference)
 	rec := TranslationRecord{
 		UserID:               userID,

@@ -26,9 +26,9 @@ const (
 	AssessmentIssueParticipant AssessmentIssue = "participant"
 )
 
-// Only confirmed differences are persisted as mistakes. The question provides
-// context where an expression or a participant could otherwise be ambiguous.
-func assessTranslation(direction, source, reference, answer string) TranslationAssessment {
+// AssessTranslation compares an answer with its reference using local rules.
+// The source provides context for ambiguous expressions and participants.
+func AssessTranslation(direction, source, reference, answer string) TranslationAssessment {
 	expected := normalizeTranslation(reference)
 	if expected == "" {
 		return TranslationAssessment{Result: AssessmentNoReference}

@@ -17,6 +17,7 @@
 
 .modes {
   display: flex;
+  flex-wrap: wrap;
   padding: 3px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -96,6 +97,13 @@
   color: var(--reading-muted);
   font-size: 0.52em;
   letter-spacing: 0;
+}
+
+.sokuon {
+  border-radius: 0.15em;
+  background-color: rgb(157 53 30 / 12%);
+  color: #90321e;
+  font-weight: 700;
 }
 
 .parallel {
