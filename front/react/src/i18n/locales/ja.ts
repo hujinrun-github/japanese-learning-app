@@ -629,6 +629,8 @@ const ja = {
       answer: '第 {{number}} 文の書き取り',
       placeholder: '聞こえた日本語を入力',
       submit: '採点する',
+      grading: '採点中…',
+      gradingError: '読みの辞書を読み込めませんでした。解答をコピーし、ページを再読み込みして採点してください。',
       score: '書き取りスコア {{score}} / 100',
       reference: '参考文',
       retry: 'もう一度書き取る',

@@ -17,11 +17,23 @@ export function ListeningSentenceDictation({ sentence, reference, hasMedia, chil
   const [open, setOpen] = useState(false)
   const [answer, setAnswer] = useState('')
   const [score, setScore] = useState<number | null>(null)
+  const [grading, setGrading] = useState(false)
+  const [gradingError, setGradingError] = useState(false)
   const available = hasMedia && hasDictationText(reference)
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (score === null) setScore(scoreSentenceDictation(sentence.tokens, answer))
+    if (grading || score !== null || !hasDictationText(answer)) return
+    setGrading(true)
+    setGradingError(false)
+    try {
+      setScore(await scoreSentenceDictation(sentence.tokens, answer))
+    } catch (error) {
+      console.warn('[listening] could not score dictation', error)
+      setGradingError(true)
+    } finally {
+      setGrading(false)
+    }
   }
 
   function retry() {
@@ -41,7 +53,7 @@ export function ListeningSentenceDictation({ sentence, reference, hasMedia, chil
       {available && <div id={id} hidden={!open}>
         {open && <form className={styles.dictationForm} onSubmit={submit}>
           <label htmlFor={`${id}-answer`}>{t('listening.dictation.answer', { number: sentence.index + 1 })}</label>
-          <textarea ref={textarea} id={`${id}-answer`} lang="ja" rows={2} value={answer} readOnly={score !== null}
+          <textarea ref={textarea} id={`${id}-answer`} lang="ja" rows={2} value={answer} readOnly={grading || score !== null}
             autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={Math.max(500, reference.length * 4)}
             placeholder={t('listening.dictation.placeholder')} onChange={(event) => setAnswer(event.target.value)} />
           <div aria-live="polite">
@@ -51,8 +63,11 @@ export function ListeningSentenceDictation({ sentence, reference, hasMedia, chil
               <p lang="ja" className={styles.japanese} data-dictionary-text>{reference}</p>
             </div>}
           </div>
+          {gradingError && <p className={styles.error} role="alert">{t('listening.dictation.gradingError')}</p>}
           {score === null
-            ? <Button type="submit" disabled={!hasDictationText(answer)}>{t('listening.dictation.submit')}</Button>
+            ? <Button type="submit" disabled={!hasDictationText(answer)} loading={grading}>
+              {t(grading ? 'listening.dictation.grading' : 'listening.dictation.submit')}
+            </Button>
             : <Button type="button" variant="secondary" onClick={retry}>{t('listening.dictation.retry')}</Button>}
         </form>}
       </div>}

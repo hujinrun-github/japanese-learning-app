@@ -629,6 +629,8 @@ const en = {
       answer: 'Sentence {{number}} dictation',
       placeholder: 'Type the Japanese you hear',
       submit: 'Score my answer',
+      grading: 'Scoring…',
+      gradingError: 'The reading dictionary could not load. Copy your answer, reload the page, and try again.',
       score: 'Dictation score {{score}} / 100',
       reference: 'Reference sentence',
       retry: 'Try again',

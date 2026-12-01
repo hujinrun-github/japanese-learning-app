@@ -1,57 +1,124 @@
 import type { FuriganaToken } from '@/types/api'
-import { katakanaToHiragana } from '@/util/furigana'
+import { katakanaToHiragana, toFuriganaTokens } from '@/util/furigana'
+
+const HAN = /\p{Script=Han}/u
+const KANA_READING = /^[ぁ-ゖゝゞー]+$/u
 
 function normalize(text: string): string {
   return katakanaToHiragana(text.normalize('NFKC')).replace(/[\p{White_Space}\p{P}\p{Cf}]/gu, '')
+}
+
+function kanaReading(token: FuriganaToken): string {
+  const reading = normalize(token.reading ?? '')
+  return KANA_READING.test(reading) ? reading : ''
 }
 
 export function hasDictationText(text: string): boolean {
   return normalize(text).length > 0
 }
 
-function extendDistances(prefix: number[], variant: string, answer: string[]): number[] {
+interface Spelling {
+  text: string
+  fromReading: boolean
+}
+
+function spellings(token: FuriganaToken): Spelling[] {
+  const text = normalize(token.surface)
+  if (!text) return []
+  const reading = kanaReading(token)
+  const written = { text, fromReading: false }
+  return reading && reading !== text ? [written, { text: reading, fromReading: true }] : [written]
+}
+
+interface AnswerEdge {
+  from: number
+  character: string
+  fromReading: boolean
+}
+
+function buildAnswerGraph(tokens: readonly FuriganaToken[]): AnswerEdge[][] {
+  const nodes: AnswerEdge[][] = [[]]
+  for (const token of tokens) {
+    const start = nodes.length - 1
+    const endings: AnswerEdge[] = []
+    for (const form of spellings(token)) {
+      const characters = Array.from(form.text)
+      const last = characters.pop()!
+      let from = start
+      for (const character of characters) {
+        from = nodes.push([{ from, character, fromReading: form.fromReading }]) - 1
+      }
+      endings.push({ from, character: last, fromReading: form.fromReading })
+    }
+    if (endings.length) nodes.push(endings)
+  }
+  return nodes
+}
+
+function extendDistances(prefix: number[], spelling: Spelling, answer: AnswerEdge[][]): number[] {
   let previous = prefix
-  for (const character of variant) {
+  for (const character of spelling.text) {
     const next = [previous[0] + 1]
-    for (let column = 1; column <= answer.length; column++) {
-      next[column] = Math.min(
-        previous[column] + 1,
-        next[column - 1] + 1,
-        previous[column - 1] + (character === answer[column - 1] ? 0 : 1),
-      )
+    for (let column = 1; column < answer.length; column++) {
+      let distance = previous[column] + 1
+      for (const edge of answer[column]) {
+        // A written kana may match a kanji reading. Two different written
+        // words must not match solely because their readings are identical.
+        const matches = edge.character === character && !(edge.fromReading && spelling.fromReading)
+        distance = Math.min(distance, next[edge.from] + 1, previous[edge.from] + (matches ? 0 : 1))
+      }
+      next[column] = distance
     }
     previous = next
   }
   return previous
 }
 
-export function scoreSentenceDictation(tokens: readonly FuriganaToken[], input: string): number | null {
-  const answer = Array.from(normalize(input))
-  if (answer.length === 0) return null
-
-  let referenceLength = 0
-  let distances = Array.from({ length: answer.length + 1 }, (_, index) => index)
-  for (const token of tokens) {
-    const surface = normalize(token.surface)
-    if (!surface) continue
-    referenceLength += Array.from(surface).length
-
-    const written = extendDistances(distances, surface, answer)
-    const reading = normalize(token.reading ?? '')
-    if (reading === surface || !/^[ぁ-ゖゝゞー]+$/u.test(reading)) {
-      distances = written
-      continue
-    }
-
-    // Both spellings end at the same token boundary. Keep the best alignment
-    // for each answer prefix so a sentence can mix kanji and kana freely.
-    const kana = extendDistances(distances, reading, answer)
-    distances = written.map((distance, column) => Math.min(distance, kana[column]))
+function scoreTokens(reference: readonly FuriganaToken[], answer: AnswerEdge[][], scale: number): number {
+  // All spellings of a token share their start and end positions, so each
+  // prefix keeps the best alignment without enumerating whole sentences.
+  let distances = [0]
+  for (const edges of answer.slice(1)) {
+    distances.push(Math.min(...edges.map(edge => distances[edge.from] + 1)))
   }
 
-  if (referenceLength === 0) return null
-  const edits = distances[answer.length]
+  for (const token of reference) {
+    const [written, reading] = spellings(token)
+    if (!written) continue
+    const writtenDistances = extendDistances(distances, written, answer)
+    if (reading) {
+      const readingDistances = extendDistances(distances, reading, answer)
+      distances = writtenDistances.map((distance, column) => Math.min(distance, readingDistances[column]))
+    } else {
+      distances = writtenDistances
+    }
+  }
+
+  const edits = distances[distances.length - 1]
   if (edits === 0) return 100
-  const score = Math.round(100 * (1 - edits / Math.max(referenceLength, answer.length)))
-  return Math.max(0, Math.min(99, score))
+  return Math.max(0, Math.min(99, Math.round(100 * (1 - edits / scale))))
+}
+
+export async function scoreSentenceDictation(tokens: readonly FuriganaToken[], input: string): Promise<number | null> {
+  const reference = tokens.map(token => token.surface).join('')
+  const referenceLength = Array.from(normalize(reference)).length
+  const answer = normalize(input)
+  if (!answer || referenceLength === 0) return null
+
+  const scale = Math.max(referenceLength, Array.from(answer).length)
+  const writtenAnswer = buildAnswerGraph([{ surface: answer, reading: '' }])
+  const baseline = scoreTokens(tokens, writtenAnswer, scale)
+  if (baseline === 100) return baseline
+
+  const needsAnswerReading = HAN.test(answer)
+  const needsReferenceReading = tokens.some(token => HAN.test(token.surface) && !kanaReading(token))
+  if (!needsAnswerReading && !needsReferenceReading) return baseline
+
+  const [answerTokens, referenceTokens] = await Promise.all([
+    needsAnswerReading ? toFuriganaTokens(input.normalize('NFKC')) : null,
+    needsReferenceReading ? toFuriganaTokens(reference.normalize('NFKC')) : null,
+  ])
+  const answerGraph = answerTokens ? buildAnswerGraph(answerTokens) : writtenAnswer
+  const score = Math.max(baseline, scoreTokens(tokens, answerGraph, scale))
+  return referenceTokens && score !== 100 ? Math.max(score, scoreTokens(referenceTokens, answerGraph, scale)) : score
 }

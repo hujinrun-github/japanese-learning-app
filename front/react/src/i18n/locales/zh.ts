@@ -629,6 +629,8 @@ const zh = {
       answer: '第 {{number}} 句听写',
       placeholder: '写下听到的日文',
       submit: '提交评分',
+      grading: '评分中…',
+      gradingError: '读音词典加载失败。请先复制答案，刷新页面后重新评分。',
       score: '听写得分 {{score}} / 100',
       reference: '参考原文',
       retry: '再听写一次',
