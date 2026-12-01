@@ -1,13 +1,12 @@
-import { useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from '@/api/client'
 import { useAuth } from '@/contexts/AuthContext'
+import { Spinner } from '@/components/ui/Spinner'
 import type { IndexedSentence } from './lessonSelection'
 import {
-  countLessonTranslationSubmissions,
-  lessonSentenceSource,
-  loadLessonTranslationSubmissions,
-  saveLessonTranslationSubmissions,
+  syncLegacyLessonTranslations,
+  type LessonTranslationProgress,
   type SentenceTranslationResult,
 } from './lessonTranslationProgress'
 import styles from './LessonTranslationPractice.module.css'
@@ -22,22 +21,59 @@ export function LessonTranslationPractice({ lessonId, sentences, renderPrompt }:
   const userId = user?.id
   const inputId = useId()
   const titleId = useId()
-  const [submissions, setSubmissions] = useState(() => userId === undefined
-    ? {} : loadLessonTranslationSubmissions(localStorage, userId, lessonId, sentences))
-  const [currentPosition, setPosition] = useState(() =>
-    Math.max(0, sentences.findIndex(sentence => !submissions[sentence.index])),
-  )
+  const [progress, setProgress] = useState<LessonTranslationProgress>()
+  const [currentPosition, setPosition] = useState(0)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [drafts, setDrafts] = useState<Partial<Record<number, string>>>({})
   const [submitting, setSubmitting] = useState(false)
   const [failed, setFailed] = useState(false)
-  const answered = useMemo(() => countLessonTranslationSubmissions(sentences, submissions), [sentences, submissions])
-  const position = Math.min(currentPosition, sentences.length - 1)
-  const sentence = sentences[position]
-  if (!sentence) return null
+  const questions = useMemo(() => {
+    const indexes = new Set(progress?.sentence_indexes)
+    return sentences.filter(sentence => indexes.has(sentence.index))
+  }, [progress?.sentence_indexes, sentences])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    async function load() {
+      if (userId !== undefined) await syncLegacyLessonTranslations(userId, controller.signal)
+      if (controller.signal.aborted) return
+      const saved = await apiFetch<LessonTranslationProgress>(
+        'GET', `/api/v1/lessons/${lessonId}/translation-progress`, undefined, controller.signal,
+      )
+      if (controller.signal.aborted) return
+      const eligible = new Set(saved.sentence_indexes)
+      const graded = new Set(saved.submissions.map(submission => submission.sentence_index))
+      setPosition(Math.max(0, sentences.filter(sentence => eligible.has(sentence.index))
+        .findIndex(sentence => !graded.has(sentence.index))))
+      setProgress(saved)
+    }
+    load().catch(() => { if (!controller.signal.aborted) setLoadFailed(true) })
+    return () => controller.abort()
+  }, [lessonId, retry, sentences, userId])
+
+  if (!progress) {
+    return (
+      <section className={styles.practice}>
+        {loadFailed ? (
+          <p role="alert">{t('lesson.translation.loadFailed')}{' '}
+            <button type="button" className={styles.retry} onClick={() => {
+              setLoadFailed(false)
+              setRetry(value => value + 1)
+            }}>{t('lesson.annotations.retry')}</button>
+          </p>
+        ) : <Spinner />}
+      </section>
+    )
+  }
+  const position = Math.min(currentPosition, questions.length - 1)
+  const sentence = questions[position]
+  if (!sentence) return <p className={styles.practice}>{t('lesson.translation.empty')}</p>
+  const answered = progress.submissions.filter(item => item.assessment.result !== 'no_reference').length
   const draft = drafts[sentence.index]
-  const submission = submissions[sentence.index]
+  const submission = progress.submissions.find(item => item.sentence_index === sentence.index)
   const answer = draft ?? submission?.answer ?? ''
-  const result = draft === undefined ? submission?.result : undefined
+  const result = draft === undefined ? submission : undefined
 
   function editAnswer(value: string) {
     setFailed(false)
@@ -54,14 +90,12 @@ export function LessonTranslationPractice({ lessonId, sentences, renderPrompt }:
         'POST', `/api/v1/lessons/${lessonId}/sentences/${sentence.index}/translation`,
         { user_translation: answer.trim() },
       )
-      const saved = userId === undefined ? {} : loadLessonTranslationSubmissions(localStorage, userId, lessonId, sentences)
-      const next = {
-        ...submissions, ...saved,
-        [sentence.index]: { source: lessonSentenceSource(sentence), answer, result: graded },
-      }
-      setSubmissions(next)
+      setProgress(current => current && ({
+        ...current,
+        submissions: [...current.submissions.filter(item => item.sentence_index !== sentence.index),
+          { ...graded, sentence_index: sentence.index, answer }],
+      }))
       setDrafts(items => ({ ...items, [sentence.index]: undefined }))
-      if (userId !== undefined) saveLessonTranslationSubmissions(localStorage, userId, lessonId, sentences, next)
     } catch {
       setFailed(true)
     } finally {
@@ -77,11 +111,11 @@ export function LessonTranslationPractice({ lessonId, sentences, renderPrompt }:
   return (
     <section className={styles.practice} aria-labelledby={titleId}>
       <div className={styles.header}>
-        <h2 id={titleId}>{t('lesson.translation.sentence', { current: position + 1, total: sentences.length })}</h2>
+        <h2 id={titleId}>{t('lesson.translation.sentence', { current: position + 1, total: questions.length })}</h2>
         <span role="status">
-          {answered === sentences.length
+          {answered === questions.length
             ? t('lesson.translation.finished')
-            : t('lesson.translation.progress', { answered, total: sentences.length })}
+            : t('lesson.translation.progress', { answered, total: questions.length })}
         </span>
       </div>
       <p className={styles.direction}>{t('lesson.translation.direction')}</p>
@@ -132,7 +166,7 @@ export function LessonTranslationPractice({ lessonId, sentences, renderPrompt }:
         {result && (
           <button type="button" onClick={() => editAnswer(answer)}>{t('lesson.translation.revise')}</button>
         )}
-        <button type="button" disabled={submitting || position === sentences.length - 1} onClick={() => move(position + 1)}>
+        <button type="button" disabled={submitting || position === questions.length - 1} onClick={() => move(position + 1)}>
           {t('lesson.translation.next')}
         </button>
       </nav>

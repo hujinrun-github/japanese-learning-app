@@ -644,6 +644,8 @@ const ja = {
       show: '翻訳を表示',
       hide: '翻訳を隠す',
       practice: '翻訳練習',
+      loadFailed: '翻訳の進捗を読み込めませんでした。',
+      empty: 'このテキストには採点できる翻訳問題がありません。',
       direction: '日本語を一文ずつ中国語に訳してください。全問に回答すると読解が完了します。',
       sentence: '{{total}} 文中 {{current}} 文目',
       progress: '{{total}} 文中 {{answered}} 文に回答済み',

@@ -10,7 +10,7 @@ import {
   CATALOG_LEVELS, CATALOG_SIZE, CATALOG_STATUSES, catalogParams, getCatalogFilters,
   type CatalogFilters, type LessonCatalogPage,
 } from './lessonCatalog'
-import { getCompletedLessonIDs, isLessonCompleted } from './lessonTranslationProgress'
+import { syncLegacyLessonTranslations } from './lessonTranslationProgress'
 import styles from './LessonPage.module.css'
 
 type LoadResult =
@@ -26,7 +26,6 @@ export function LessonListPage() {
   const userId = user?.id
   const request = catalogParams(filters)
   const query = request.toString()
-  request.delete('status')
   request.set('size', String(CATALOG_SIZE))
   const requestPath = `/api/v1/lessons/catalog?${request}`
   const [retry, setRetry] = useState(0)
@@ -40,12 +39,14 @@ export function LessonListPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    const progress = status && userId !== undefined
-      ? { status, completed_ids: getCompletedLessonIDs(localStorage, userId) }
-      : undefined
-    apiFetch<LessonCatalogPage>(progress ? 'POST' : 'GET', requestPath, progress, controller.signal)
+    async function loadCatalog() {
+      if (userId !== undefined) await syncLegacyLessonTranslations(userId, controller.signal)
+      if (controller.signal.aborted) return
+      return apiFetch<LessonCatalogPage>('GET', requestPath, undefined, controller.signal)
+    }
+    loadCatalog()
       .then((data) => {
-        if (!controller.signal.aborted) setResult({ key: requestKey, data })
+        if (!controller.signal.aborted && data) setResult({ key: requestKey, data })
       })
       .catch(() => {
         if (!controller.signal.aborted) setResult({ key: requestKey, failed: true })
@@ -137,7 +138,7 @@ export function LessonListPage() {
               >
                 <div className={styles.lessonLeft}>
                   <div className={styles.lessonTitle}>
-                    {userId !== undefined && isLessonCompleted(localStorage, userId, lesson.id) && (
+                    {lesson.completed && (
                       <span className={styles.readMark} title={t('lesson.catalog.completed')} aria-label={t('lesson.catalog.completed')}>✓</span>
                     )}
                     <span lang="ja">{lesson.title}</span>

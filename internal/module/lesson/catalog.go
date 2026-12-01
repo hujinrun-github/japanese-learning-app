@@ -9,15 +9,16 @@ import (
 	"strings"
 
 	"japanese-learning-app/internal/httputil"
+	"japanese-learning-app/internal/module/user"
 )
 
 type CatalogQuery struct {
-	Level        JLPTLevel
-	Search       string
-	Page         int
-	Size         int
-	Status       string
-	CompletedIDs []int64
+	Level  JLPTLevel
+	Search string
+	Page   int
+	Size   int
+	Status string
+	UserID int64
 }
 
 type CatalogItem struct {
@@ -26,6 +27,7 @@ type CatalogItem struct {
 	JLPTLevel JLPTLevel `json:"jlpt_level"`
 	Tags      []string  `json:"tags"`
 	CharCount int       `json:"char_count"`
+	Completed bool      `json:"completed"`
 }
 
 type CatalogPage struct {
@@ -56,25 +58,26 @@ func RegisterCatalogRoute(mux *http.ServeMux, store CatalogStore) {
 			return
 		}
 
-		query := CatalogQuery{Level: level, Search: strings.TrimSpace(params.Get("q")), Page: page, Size: size}
+		status := params.Get("status")
 		if r.Method == http.MethodPost {
-			// Reading marks are stored in the browser. Send the ID list in the
-			// body so filtering stays correct across pages without long URLs.
+			// Older clients send the filter in the body. Completion is always
+			// calculated using the authenticated account's saved submissions.
 			var progress struct {
-				Status       string  `json:"status"`
-				CompletedIDs []int64 `json:"completed_ids"`
+				Status string `json:"status"`
 			}
 			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&progress); err != nil {
 				slog.Debug("invalid lesson catalog progress filter", "err", err)
 				httputil.WriteError(w, http.StatusBadRequest, "ERR_BAD_REQUEST", "invalid progress filter", "")
 				return
 			}
-			if progress.Status != "completed" && progress.Status != "incomplete" {
-				httputil.WriteError(w, http.StatusBadRequest, "ERR_BAD_REQUEST", "invalid reading status", "")
-				return
-			}
-			query.Status, query.CompletedIDs = progress.Status, progress.CompletedIDs
+			status = progress.Status
 		}
+		if status != "" && status != "completed" && status != "incomplete" {
+			httputil.WriteError(w, http.StatusBadRequest, "ERR_BAD_REQUEST", "invalid reading status", "")
+			return
+		}
+		userID, _ := user.UserIDFromContext(r.Context())
+		query := CatalogQuery{Level: level, Search: strings.TrimSpace(params.Get("q")), Page: page, Size: size, Status: status, UserID: userID}
 		slog.Debug("listing lesson catalog", "level", level, "page", page, "size", size, "search", query.Search != "", "status", query.Status)
 		result, err := store.ListCatalog(r.Context(), query)
 		if err != nil {

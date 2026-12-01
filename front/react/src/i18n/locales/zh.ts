@@ -644,6 +644,8 @@ const zh = {
       show: '显示翻译',
       hide: '隐藏翻译',
       practice: '翻译练习',
+      loadFailed: '翻译进度加载失败。',
+      empty: '这篇课文暂无可评分的翻译句子。',
       direction: '将日文逐句译成中文。完成全部翻译后，课文会标记为已完成。',
       sentence: '第 {{current}} / {{total}} 句',
       progress: '已作答 {{answered}} / {{total}} 句',

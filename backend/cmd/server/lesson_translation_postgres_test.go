@@ -95,4 +95,79 @@ func TestPostgresLessonSentenceTranslation(t *testing.T) {
 			}
 		})
 	}
+	t.Run("another session can resume and sees the catalog completion", func(t *testing.T) {
+		token, _, err := user.SignToken(userID, cfg.JWTSecret, 2*time.Minute)
+		if err != nil {
+			t.Fatal(err)
+		}
+		get := func(path string, uidToken string) string {
+			t.Helper()
+			req := httptest.NewRequest(http.MethodGet, path, nil)
+			req.Header.Set("Authorization", "Bearer "+uidToken)
+			resp := httptest.NewRecorder()
+			mux.ServeHTTP(resp, req)
+			if resp.Code != http.StatusOK {
+				t.Fatalf("%s: status %d: %s", path, resp.Code, resp.Body)
+			}
+			return resp.Body.String()
+		}
+		progressPath := fmt.Sprintf("/api/v1/lessons/%d/translation-progress", lessonID)
+		progress := get(progressPath, token)
+		if !strings.Contains(progress, `"sentence_indexes":[2,5]`) || !strings.Contains(progress, "他不打算前往") {
+			t.Fatalf("unexpected saved progress: %s", progress)
+		}
+		catalog := get("/api/v1/lessons/catalog?status=completed", token)
+		if !strings.Contains(catalog, `"completed":true`) || !strings.Contains(catalog, "翻訳練習") {
+			t.Fatalf("unexpected completed catalog: %s", catalog)
+		}
+		var otherID int64
+		if err := db.QueryRow(`INSERT INTO users (email,password_hash) VALUES ('other-lesson-translator@example.test','test') RETURNING id`).Scan(&otherID); err != nil {
+			t.Fatal(err)
+		}
+		otherToken, _, err := user.SignToken(otherID, cfg.JWTSecret, time.Minute)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if progress := get(progressPath, otherToken); !strings.Contains(progress, `"submissions":[]`) {
+			t.Fatalf("another account got saved submissions: %s", progress)
+		}
+		if catalog := get("/api/v1/lessons/catalog?status=completed", otherToken); !strings.Contains(catalog, `"total":0`) {
+			t.Fatalf("another account got completed lessons: %s", catalog)
+		}
+		importLegacy := func(body string) {
+			t.Helper()
+			req := httptest.NewRequest(http.MethodPost, progressPath+"/import", strings.NewReader(body))
+			req.Header.Set("Authorization", "Bearer "+otherToken)
+			resp := httptest.NewRecorder()
+			mux.ServeHTTP(resp, req)
+			if resp.Code != http.StatusNoContent {
+				t.Fatalf("import status %d: %s", resp.Code, resp.Body)
+			}
+		}
+		importLegacy(`{"completed":true,"submissions":[
+			{"sentence_index":2,"source":"彼は行きません。","reference_translation":"他不去。","answer":"他要去。","score":100},
+			{"sentence_index":5,"source":"旧版本","reference_translation":"他说得很大声。","answer":"他说得很大声。"}]}`)
+		partial := get(progressPath, otherToken)
+		if !strings.Contains(partial, `"score":0`) || strings.Contains(partial, `"sentence_index":5`) {
+			t.Fatalf("expected a regraded result with the stale submission ignored: %s", partial)
+		}
+		if catalog := get("/api/v1/lessons/catalog?status=completed", otherToken); !strings.Contains(catalog, `"total":0`) {
+			t.Fatalf("partial migration counted as complete: %s", catalog)
+		}
+		importLegacy(`{"submissions":[
+			{"sentence_index":2,"source":"彼は行きません。","reference_translation":"他不去。","answer":"他不去。"},
+			{"sentence_index":5,"source":"彼はとても大きな声で話した。","reference_translation":"他说得很大声。","answer":"他说得很大声。"}]}`)
+		if finished := get(progressPath, otherToken); !strings.Contains(finished, `"score":0`) || !strings.Contains(finished, `"sentence_index":5`) {
+			t.Fatalf("import overwrote a saved answer or missed a new one: %s", finished)
+		}
+		if catalog := get("/api/v1/lessons/catalog?status=completed", otherToken); !strings.Contains(catalog, `"total":1`) {
+			t.Fatalf("finished import did not complete reading: %s", catalog)
+		}
+		if _, err := db.Exec(`UPDATE lesson_sentences SET chinese = '他小声说话。' WHERE lesson_id=$1 AND position=5`, lessonID); err != nil {
+			t.Fatal(err)
+		}
+		if catalog := get("/api/v1/lessons/catalog?status=completed", otherToken); !strings.Contains(catalog, `"total":0`) {
+			t.Fatalf("changed exercise still counted as complete: %s", catalog)
+		}
+	})
 }

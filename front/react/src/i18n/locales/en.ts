@@ -644,6 +644,8 @@ const en = {
       show: 'Show translation',
       hide: 'Hide translation',
       practice: 'Translation practice',
+      loadFailed: 'Could not load translation progress.',
+      empty: 'This lesson has no sentences available for translation grading.',
       direction: 'Translate each sentence into Chinese to complete the reading.',
       sentence: 'Sentence {{current}} of {{total}}',
       progress: '{{answered}} of {{total}} answered',

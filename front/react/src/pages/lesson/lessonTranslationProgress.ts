@@ -1,4 +1,5 @@
-import type { Sentence, TranslationAssessment } from '@/types/api'
+import { apiFetch } from '@/api/client'
+import type { TranslationAssessment } from '@/types/api'
 
 export interface SentenceTranslationResult {
   reference_translation: string
@@ -6,83 +7,67 @@ export interface SentenceTranslationResult {
   score: number | null
 }
 
-export interface LessonTranslationSubmission {
-  source: string
+export interface LessonTranslationSubmission extends SentenceTranslationResult {
+  sentence_index: number
   answer: string
-  result: SentenceTranslationResult
 }
 
-type Submissions = Record<number, LessonTranslationSubmission>
-type ReadStorage = Pick<Storage, 'getItem'>
-type WriteStorage = Pick<Storage, 'getItem' | 'setItem'>
-
-function progressPrefix(userId: number) {
-  return `lesson_translation_${userId}_`
+export interface LessonTranslationProgress {
+  sentence_indexes: number[]
+  submissions: LessonTranslationSubmission[]
 }
 
-function readProgress(storage: ReadStorage, userId: number, lessonId: number) {
-  try {
-    const value = storage.getItem(`${progressPrefix(userId)}${lessonId}`)
-    return value ? JSON.parse(value) as { completed?: boolean; submissions?: Submissions } : null
-  } catch {
-    return null
-  }
+interface LegacySubmission {
+  sentence_index: number
+  source: string
+  reference_translation: string
+  answer: string
 }
 
-export function lessonSentenceSource(sentence: Sentence): string {
-  return sentence.tokens.map(token => token.surface).join('')
-}
-
-function matchingSubmissions(sentences: Sentence[], submissions: Submissions): Submissions {
-  return Object.fromEntries(sentences.flatMap(sentence => {
-    const submission = submissions[sentence.index]
-    const result = submission?.result
-    if (typeof submission?.answer !== 'string' || !submission.answer.trim() || submission.source !== lessonSentenceSource(sentence) ||
-      !result?.reference_translation || result.reference_translation !== sentence.chinese?.trim()) return []
-
-    switch (result.assessment?.result) {
-      case 'reference_match':
-      case 'equivalent':
-      case 'meaning_changed':
-      case 'unrecognized':
-        return [[sentence.index, submission]]
-      default:
-        return []
-    }
-  }))
-}
-
-export function countLessonTranslationSubmissions(sentences: Sentence[], submissions: Submissions): number {
-  return Object.keys(matchingSubmissions(sentences, submissions)).length
-}
-
-export function loadLessonTranslationSubmissions(storage: ReadStorage, userId: number, lessonId: number, sentences: Sentence[]): Submissions {
-  return matchingSubmissions(sentences, readProgress(storage, userId, lessonId)?.submissions ?? {})
-}
-
-export function saveLessonTranslationSubmissions(storage: WriteStorage, userId: number, lessonId: number, sentences: Sentence[], submissions: Submissions) {
-  const matching = matchingSubmissions(sentences, submissions)
-  const completed = sentences.length > 0 && Object.keys(matching).length === sentences.length
-  try {
-    storage.setItem(`${progressPrefix(userId)}${lessonId}`, JSON.stringify({ completed, submissions: matching }))
-  } catch {
-    // Keep the current exercise usable when browser storage is unavailable.
-  }
-}
-
-export function isLessonCompleted(storage: ReadStorage, userId: number, lessonId: number): boolean {
-  return readProgress(storage, userId, lessonId)?.completed === true
-}
-
-export function getCompletedLessonIDs(storage: Pick<Storage, 'length' | 'key' | 'getItem'>, userId: number): number[] {
-  const prefix = progressPrefix(userId)
-  const ids: number[] = []
+export function readLegacyLessonTranslations(storage: Pick<Storage, 'length' | 'key' | 'getItem'>, userId: number) {
+  const prefix = `lesson_translation_${userId}_`
+  const lessons = []
   for (let index = 0; index < storage.length; index++) {
     const key = storage.key(index)
     if (!key?.startsWith(prefix)) continue
     const suffix = key.slice(prefix.length)
-    const id = Number(suffix)
-    if (/^[1-9]\d*$/.test(suffix) && Number.isSafeInteger(id) && isLessonCompleted(storage, userId, id)) ids.push(id)
+    const lessonId = Number(suffix)
+    const raw = storage.getItem(key)
+    if (!/^[1-9]\d*$/.test(suffix) || !Number.isSafeInteger(lessonId) || !raw) continue
+    try {
+      const record = JSON.parse(raw) as {
+        submissions?: Record<string, { source?: unknown; answer?: unknown; result?: { reference_translation?: unknown } }>
+      } | null
+      const submissions: LegacySubmission[] = []
+      for (const [position, item] of Object.entries(record?.submissions ?? {})) {
+        const sentenceIndex = Number(position)
+        const source = item?.source
+        const answer = item?.answer
+        const reference = item?.result?.reference_translation
+        if (!/^(0|[1-9]\d*)$/.test(position) || !Number.isSafeInteger(sentenceIndex) ||
+          typeof source !== 'string' || !source.trim() || typeof answer !== 'string' || !answer.trim() ||
+          typeof reference !== 'string' || !reference.trim()) continue
+        submissions.push({ sentence_index: sentenceIndex, source, answer, reference_translation: reference })
+      }
+      if (submissions.length) lessons.push({ key, raw, lessonId, submissions })
+    } catch {
+      // Ignore malformed entries from older clients.
+    }
   }
-  return ids
+  return lessons
+}
+
+export async function syncLegacyLessonTranslations(userId: number, signal: AbortSignal) {
+  const token = localStorage.getItem('token')
+  if (!token) return
+  const canContinue = () => !signal.aborted && localStorage.getItem('token') === token
+  for (const { key, raw, lessonId, submissions } of readLegacyLessonTranslations(localStorage, userId)) {
+    for (let start = 0; start < submissions.length; start += 40) {
+      if (!canContinue()) return
+      await apiFetch<void>('POST', `/api/v1/lessons/${lessonId}/translation-progress/import`, {
+        submissions: submissions.slice(start, start + 40),
+      }, signal)
+    }
+    if (canContinue() && localStorage.getItem(key) === raw) localStorage.removeItem(key)
+  }
 }
