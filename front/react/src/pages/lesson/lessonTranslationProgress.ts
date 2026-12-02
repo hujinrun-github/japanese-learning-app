@@ -17,6 +17,16 @@ export interface LessonTranslationProgress {
   submissions: LessonTranslationSubmission[]
 }
 
+export function getLessonTranslationState(sentenceIndexes: number[], submissions: LessonTranslationSubmission[]) {
+  const submitted = new Set(submissions
+    .filter(submission => submission.assessment.result !== 'no_reference')
+    .map(submission => submission.sentence_index))
+  return {
+    answered: sentenceIndexes.filter(index => submitted.has(index)).length,
+    firstUnanswered: sentenceIndexes.findIndex(index => !submitted.has(index)),
+  }
+}
+
 interface LegacySubmission {
   sentence_index: number
   source: string

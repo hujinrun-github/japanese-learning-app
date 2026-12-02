@@ -1,5 +1,27 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { readLegacyLessonTranslations, syncLegacyLessonTranslations } from './lessonTranslationProgress'
+import {
+  getLessonTranslationState,
+  readLegacyLessonTranslations,
+  syncLegacyLessonTranslations,
+  type LessonTranslationSubmission,
+} from './lessonTranslationProgress'
+
+describe('lesson translation completion', () => {
+  const submission = (index: number, result: LessonTranslationSubmission['assessment']['result'] = 'equivalent'): LessonTranslationSubmission => ({
+    sentence_index: index, answer: '译文', reference_translation: '译文', assessment: { result }, score: 100,
+  })
+
+  it.each([
+    { name: 'no answers', indexes: [2, 5, 8], submissions: [], answered: 0, firstUnanswered: 0 },
+    { name: 'earlier sentence skipped', indexes: [2, 5, 8], submissions: [submission(5), submission(8)], answered: 2, firstUnanswered: 0 },
+    { name: 'self review counts as submitted', indexes: [2, 5, 8], submissions: [submission(2), submission(5, 'unrecognized'), submission(8)], answered: 3, firstUnanswered: -1 },
+    { name: 'unavailable reference stays unanswered', indexes: [2, 5], submissions: [submission(2), submission(5, 'no_reference')], answered: 1, firstUnanswered: 1 },
+    { name: 'duplicates and stale indexes do not inflate progress', indexes: [2, 5], submissions: [submission(2), submission(2), submission(8)], answered: 1, firstUnanswered: 1 },
+    { name: 'no eligible questions', indexes: [], submissions: [submission(2)], answered: 0, firstUnanswered: -1 },
+  ])('$name', ({ indexes, submissions, answered, firstUnanswered }) => {
+    expect(getLessonTranslationState(indexes, submissions)).toEqual({ answered, firstUnanswered })
+  })
+})
 
 function browserStorage() {
   const values = new Map<string, string>()

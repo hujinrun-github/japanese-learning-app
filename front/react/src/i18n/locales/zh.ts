@@ -659,6 +659,8 @@ const zh = {
       navigation: '翻译句子导航',
       previous: '上一句',
       next: '下一句',
+      continueUnanswered: '继续未完成的翻译',
+      finish: '完成练习',
     },
     catalog: {
       level: 'JLPT 等级',

@@ -11,9 +11,83 @@ import (
 	"time"
 
 	"japanese-learning-app/internal/config"
+	"japanese-learning-app/internal/module/lesson"
 	"japanese-learning-app/internal/module/user"
 	"japanese-learning-app/internal/testdb"
 )
+
+func TestPostgresLessonTranslationNumberEquivalence(t *testing.T) {
+	db := newMigratedPostgresServerDB(t)
+	var lessonID, userID int64
+	if err := db.QueryRow(`INSERT INTO lessons (title, jlpt_level) VALUES ('私の一日', 'N5') RETURNING id`).Scan(&lessonID); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`INSERT INTO users (email, password_hash) VALUES ('number-translator@example.test', 'test') RETURNING id`).Scan(&userID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO lesson_sentences (lesson_id, position, tokens, chinese) VALUES
+		($1, 0, '[{"surface":"毎朝、七時に起きます。","reading":""}]', '每天早上七点起床。')`, lessonID); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.Config{
+		DatabaseURL: testdb.URL(t, db), DBMaxOpenConns: 4, DBMaxIdleConns: 2,
+		DBConnMaxLifetime: time.Minute, AppTimezone: time.UTC, JWTSecret: "number-translation-test-secret",
+	}
+	mux, cleanup, err := buildPostgresServerMux(context.Background(), cfg, t.TempDir(), t.TempDir(), &user.StubMailer{}, "http://localhost")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cleanup()
+	token, _, err := user.SignToken(userID, cfg.JWTSecret, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := func(method, path, body string, dest any) {
+		t.Helper()
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Content-Type", "application/json")
+		resp := httptest.NewRecorder()
+		mux.ServeHTTP(resp, req)
+		if resp.Code != http.StatusOK {
+			t.Fatalf("status = %d, body = %s", resp.Code, resp.Body)
+		}
+		if err := json.Unmarshal(resp.Body.Bytes(), dest); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var reply struct {
+		Data lesson.SentenceTranslationResult
+	}
+	request(http.MethodPost, fmt.Sprintf("/api/v1/lessons/%d/sentences/0/translation", lessonID),
+		`{"user_translation":"每天早上，7点起床。"}`, &reply)
+	if reply.Data.Assessment.Result != "equivalent" || reply.Data.Score == nil || *reply.Data.Score != 100 {
+		t.Errorf("reported answer = %+v, want equivalent and 100", reply.Data)
+	}
+	// Reproduce a previously saved result from before the rules were fixed.
+	if _, err := db.Exec(`UPDATE lesson_translation_submissions SET assessment='{"result":"unrecognized"}', score=NULL
+		WHERE user_id=$1 AND lesson_id=$2`, userID, lessonID); err != nil {
+		t.Fatal(err)
+	}
+	var saved struct{ Data lesson.TranslationProgress }
+	request(http.MethodGet, fmt.Sprintf("/api/v1/lessons/%d/translation-progress", lessonID), "", &saved)
+	if len(saved.Data.Submissions) != 1 {
+		t.Fatalf("saved submissions = %+v", saved.Data.Submissions)
+	}
+	submission := saved.Data.Submissions[0]
+	if submission.Answer != "每天早上，7点起床。" || submission.Assessment.Result != "equivalent" ||
+		submission.Score == nil || *submission.Score != 100 {
+		t.Errorf("saved answer = %+v, want original answer with equivalent and 100", submission)
+	}
+	var persistedAnswer, persistedResult string
+	if err := db.QueryRow(`SELECT answer, assessment->>'result' FROM lesson_translation_submissions
+		WHERE user_id=$1 AND lesson_id=$2`, userID, lessonID).Scan(&persistedAnswer, &persistedResult); err != nil {
+		t.Fatal(err)
+	}
+	if persistedAnswer != submission.Answer || persistedResult != "unrecognized" {
+		t.Errorf("loading progress changed persisted submission: answer=%q, result=%q", persistedAnswer, persistedResult)
+	}
+}
 
 func TestPostgresLessonSentenceTranslation(t *testing.T) {
 	db := newMigratedPostgresServerDB(t)

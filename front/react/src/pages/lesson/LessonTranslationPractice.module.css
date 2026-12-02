@@ -81,7 +81,8 @@
   font-weight: 600;
 }
 
-.submit {
+.submit,
+.navigation .finish {
   border-color: var(--color-brand);
   background: var(--color-brand);
   color: white;

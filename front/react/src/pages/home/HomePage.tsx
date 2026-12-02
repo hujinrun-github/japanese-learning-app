@@ -248,7 +248,7 @@ export function HomePage() {
               <h2>{t('home.tips')}</h2>
               <p>{t('home.tipText')}</p>
             </div>
-            <Link to="/words/review" className={styles.tipLink}>{t('home.viewReviewPlan')} →</Link>
+            <Link to="/study-plan" className={styles.tipLink}>{t('home.viewReviewPlan')} →</Link>
           </section>
         </div>
 
