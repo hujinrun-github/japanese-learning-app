@@ -112,6 +112,14 @@ func (h translationHandler) progress(w http.ResponseWriter, r *http.Request) {
 		writeTranslationError(w, r, lessonID, err)
 		return
 	}
+	// The store returns submissions that still match the current lesson content.
+	// Reassess for display so older results benefit from corrected rules without
+	// writing an old answer over a concurrent submission from another device.
+	for i := range progress.Submissions {
+		submission := &progress.Submissions[i]
+		question := TranslationQuestion{Source: submission.Source, Reference: submission.Reference, Gradable: true}
+		submission.SentenceTranslationResult = assessLessonTranslation(question, submission.Answer)
+	}
 	httputil.WriteJSON(w, http.StatusOK, httputil.APIResponse{Data: progress})
 }
 

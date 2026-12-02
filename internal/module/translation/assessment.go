@@ -66,6 +66,11 @@ func canonicalTranslation(direction, source, value string) string {
 			}
 		}
 		value = chineseEquivalents.Replace(value)
+		value = canonicalChineseNumbers(value)
+		value = chineseTimePause.ReplaceAllString(value, "${1}${2}")
+		if japaneseApproximateClock.MatchString(source) {
+			value = chineseApproximateClock.ReplaceAllString(value, "${1}左右${2}")
+		}
 		if additiveJapanese.MatchString(source) {
 			value = strings.ReplaceAll(value, "不但", "不仅")
 		}
@@ -84,6 +89,15 @@ func canonicalTranslation(direction, source, value string) string {
 	}
 	return value
 }
+
+// Spaces and a comma after a day-period phrase are optional before a clock time.
+// Keep other commas, which can separate quantities or change a negation's scope.
+var chineseTimePause = regexp.MustCompile(`^((?:每天|每日|今天|明天|昨天)?(?:早上|早晨|上午|中午|下午|傍晚|晚上|夜里|凌晨)) *(?:, *)?([0-9]+点)`)
+
+// Only a source with an explicit approximate clock time permits moving the
+// approximation marker. Preserve any remaining words and unsupported minutes.
+var japaneseApproximateClock = regexp.MustCompile(`[0-9零〇一二三四五六七八九十]+時(?:半)?(?:ごろ|頃)`)
+var chineseApproximateClock = regexp.MustCompile(`^(?:大约|大概|约)([0-9]{1,2}点(?:半)?)([^\p{N}零〇一二两三四五六七八九十百千万亿半分秒].*|$)`)
 
 // Normalize sentence-final polite forms of existence without altering tense,
 // negation, or the distinction between animate and inanimate subjects.

@@ -206,3 +206,70 @@ func TestJapaneseRegisterVariants(t *testing.T) {
 		})
 	}
 }
+
+func TestChineseTimeAndNumberEquivalence(t *testing.T) {
+	tests := []struct {
+		name, reference, answer string
+		want                    AssessmentResult
+	}{
+		{"reported lesson answer", "每天早上七点起床。", "每天早上，7点起床。", AssessmentEquivalent},
+		{"optional time comma", "每天早上七点起床。", "每天早上，七点起床。", AssessmentEquivalent},
+		{"Arabic time", "每天早上七点起床。", "每天早上7点起床。", AssessmentEquivalent},
+		{"time comma in reference", "每天早上，七点起床。", "每天早上7点起床。", AssessmentEquivalent},
+		{"spaces around time", "每天早上七点起床。", "每天早上， ７ 点起床。", AssessmentEquivalent},
+		{"space before clock time", "每天早上七点起床。", "每天早上 7 点起床。", AssessmentEquivalent},
+		{"other lesson time", "大约十一点睡觉。", "大约11点睡觉。", AssessmentEquivalent},
+		{"half hour", "八点半去学校。", "8点半去学校。", AssessmentEquivalent},
+		{"measured amount", "这件衬衫是两千五百日元。", "这件衬衫是2500日元。", AssessmentEquivalent},
+		{"different time", "每天早上七点起床。", "每天早上，8点起床。", AssessmentUnrecognized},
+		{"changed day period", "每天早上七点起床。", "每天晚上，7点起床。", AssessmentUnrecognized},
+		{"omitted frequency", "每天早上七点起床。", "早上，7点起床。", AssessmentUnrecognized},
+		{"changed negation", "每天早上七点起床。", "每天早上，7点不起床。", AssessmentUnrecognized},
+		{"question", "每天早上七点起床。", "每天早上，7点起床？", AssessmentUnrecognized},
+		{"numeric comma is preserved", "价格是十二元。", "价格是1,2元。", AssessmentUnrecognized},
+		{"polarity comma is preserved", "不，要去。", "不要去。", AssessmentUnrecognized},
+		{"ambiguous adjacent numerals", "我买了三十四本书。", "我买了三四本书。", AssessmentUnrecognized},
+		{"counter preserves following word", "他有一个儿子。", "他有1个子。", AssessmentUnrecognized},
+		{"different decimal", "价格是十五元。", "价格是1.5元。", AssessmentUnrecognized},
+		{"different sign", "温度是五度。", "温度是-5度。", AssessmentUnrecognized},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := AssessTranslation("jp2cn", "毎朝、七時に起きます。", tc.reference, tc.answer)
+			if got.Result != tc.want {
+				t.Fatalf("assessment = %q, want %q", got.Result, tc.want)
+			}
+		})
+	}
+}
+
+func TestChineseApproximateClockEquivalence(t *testing.T) {
+	tests := []struct {
+		name, source, reference, answer string
+		want                            AssessmentResult
+	}{
+		{"reported final lesson sentence", "十一時ごろに寝ます。", "大约十一点睡觉。", "11点左右睡觉。", AssessmentEquivalent},
+		{"alternative approximation prefix", "十一時頃に寝ます。", "大概十一点睡觉。", "十一点左右睡觉。", AssessmentEquivalent},
+		{"short approximation prefix", "11時ごろに寝ます。", "约11点睡觉。", "11点左右睡觉。", AssessmentEquivalent},
+		{"half hour", "十一時半ごろに寝ます。", "大约十一点半睡觉。", "11点半左右睡觉。", AssessmentEquivalent},
+		{"reverse reference wording", "十一時ごろに寝ます。", "十一点左右睡觉。", "大约11点睡觉。", AssessmentEquivalent},
+		{"changed time", "十一時ごろに寝ます。", "大约十一点睡觉。", "12点左右睡觉。", AssessmentUnrecognized},
+		{"omitted approximation", "十一時ごろに寝ます。", "大约十一点睡觉。", "11点睡觉。", AssessmentUnrecognized},
+		{"explicit exact time", "十一時ごろに寝ます。", "大约十一点睡觉。", "11点整睡觉。", AssessmentUnrecognized},
+		{"punctual time", "十一時ごろに寝ます。", "大约十一点睡觉。", "11点准时睡觉。", AssessmentUnrecognized},
+		{"changed action", "十一時ごろに寝ます。", "大约十一点睡觉。", "11点左右起床。", AssessmentUnrecognized},
+		{"changed polarity", "十一時ごろに寝ます。", "大约十一点睡觉。", "11点左右不睡觉。", AssessmentUnrecognized},
+		{"question remains a question", "十一時ごろに寝ます。", "大约十一点睡觉。", "11点左右睡觉？", AssessmentUnrecognized},
+		{"source without approximate time", "十一時に寝ます。", "大约十一点睡觉。", "11点左右睡觉。", AssessmentUnrecognized},
+		{"age approximation is not clock time", "十一歳ごろに始めました。", "大约十一点开始。", "11点左右开始。", AssessmentUnrecognized},
+		{"unparsed minute component is preserved", "十一時ごろに寝ます。", "大约11点五分睡觉。", "11点左右五分睡觉。", AssessmentUnrecognized},
+		{"time range is distinct", "十一時ごろに寝ます。", "大约十一点睡觉。", "10点到11点睡觉。", AssessmentUnrecognized},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := AssessTranslation("jp2cn", tc.source, tc.reference, tc.answer).Result; got != tc.want {
+				t.Errorf("assessment = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

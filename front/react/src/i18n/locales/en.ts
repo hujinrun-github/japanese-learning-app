@@ -659,6 +659,8 @@ const en = {
       navigation: 'Translation sentence navigation',
       previous: 'Previous sentence',
       next: 'Next sentence',
+      continueUnanswered: 'Continue unanswered sentences',
+      finish: 'Finish practice',
     },
     catalog: {
       level: 'JLPT level',

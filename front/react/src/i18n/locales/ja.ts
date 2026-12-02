@@ -659,6 +659,8 @@ const ja = {
       navigation: '練習文の切り替え',
       previous: '前の文',
       next: '次の文',
+      continueUnanswered: '未回答の文に進む',
+      finish: '練習を完了',
     },
     catalog: {
       level: 'JLPT レベル',

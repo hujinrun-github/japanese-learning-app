@@ -1,10 +1,12 @@
 import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { apiFetch } from '@/api/client'
 import { useAuth } from '@/contexts/AuthContext'
 import { Spinner } from '@/components/ui/Spinner'
 import type { IndexedSentence } from './lessonSelection'
 import {
+  getLessonTranslationState,
   syncLegacyLessonTranslations,
   type LessonTranslationProgress,
   type SentenceTranslationResult,
@@ -18,6 +20,9 @@ export function LessonTranslationPractice({ lessonId, sentences, renderPrompt }:
 }) {
   const { t } = useTranslation()
   const { user } = useAuth()
+  const navigate = useNavigate()
+  const { state } = useLocation()
+  const listSearch = typeof state?.lessonListSearch === 'string' ? state.lessonListSearch : ''
   const userId = user?.id
   const inputId = useId()
   const titleId = useId()
@@ -43,9 +48,9 @@ export function LessonTranslationPractice({ lessonId, sentences, renderPrompt }:
       )
       if (controller.signal.aborted) return
       const eligible = new Set(saved.sentence_indexes)
-      const graded = new Set(saved.submissions.map(submission => submission.sentence_index))
-      setPosition(Math.max(0, sentences.filter(sentence => eligible.has(sentence.index))
-        .findIndex(sentence => !graded.has(sentence.index))))
+      const indexes = sentences.filter(sentence => eligible.has(sentence.index)).map(sentence => sentence.index)
+      const { firstUnanswered } = getLessonTranslationState(indexes, saved.submissions)
+      setPosition(firstUnanswered >= 0 ? firstUnanswered : Math.max(0, indexes.length - 1))
       setProgress(saved)
     }
     load().catch(() => { if (!controller.signal.aborted) setLoadFailed(true) })
@@ -69,7 +74,7 @@ export function LessonTranslationPractice({ lessonId, sentences, renderPrompt }:
   const position = Math.min(currentPosition, questions.length - 1)
   const sentence = questions[position]
   if (!sentence) return <p className={styles.practice}>{t('lesson.translation.empty')}</p>
-  const answered = progress.submissions.filter(item => item.assessment.result !== 'no_reference').length
+  const { answered, firstUnanswered } = getLessonTranslationState(questions.map(sentence => sentence.index), progress.submissions)
   const draft = drafts[sentence.index]
   const submission = progress.submissions.find(item => item.sentence_index === sentence.index)
   const answer = draft ?? submission?.answer ?? ''
@@ -166,9 +171,22 @@ export function LessonTranslationPractice({ lessonId, sentences, renderPrompt }:
         {result && (
           <button type="button" onClick={() => editAnswer(answer)}>{t('lesson.translation.revise')}</button>
         )}
-        <button type="button" disabled={submitting || position === questions.length - 1} onClick={() => move(position + 1)}>
-          {t('lesson.translation.next')}
-        </button>
+        {position < questions.length - 1 && (
+          <button type="button" disabled={submitting} onClick={() => move(position + 1)}>
+            {t('lesson.translation.next')}
+          </button>
+        )}
+        {position === questions.length - 1 && firstUnanswered >= 0 && (
+          <button type="button" disabled={submitting || firstUnanswered === position} onClick={() => move(firstUnanswered)}>
+            {t('lesson.translation.continueUnanswered')}
+          </button>
+        )}
+        {firstUnanswered < 0 && (
+          <button type="button" className={styles.finish} disabled={submitting || !result}
+            onClick={() => navigate({ pathname: '/lesson', search: listSearch })}>
+            {t('lesson.translation.finish')}
+          </button>
+        )}
       </nav>
     </section>
   )
