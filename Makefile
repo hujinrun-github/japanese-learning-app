@@ -161,3 +161,12 @@ start-all: kill-ports start-backend start-admin start-learner-front start-admin-
 
 clean: ## Remove build artifacts
 	rm -rf bin/ front/web/static/js/dist/
+
+export JAPANESE_VAULT_PATH JAPANESE_VAULT_SYNC_INTERVAL JAPANESE_VAULT_TTS_PYTHON JAPANESE_VAULT_TTS_SCRIPT
+
+.PHONY: japanese-study-plan japanese-study-sync
+japanese-study-plan: ## Preview which existing entries can receive Japanese vault content
+	go run ./backend/cmd/appctl sync-japanese-study
+
+japanese-study-sync: ## Sync the Japanese vault into the configured PostgreSQL database
+	go run ./backend/cmd/appctl sync-japanese-study --apply

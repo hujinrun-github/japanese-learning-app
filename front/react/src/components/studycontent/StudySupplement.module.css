@@ -1,0 +1,18 @@
+.supplement { margin-block: var(--space-4); min-width: 0; }
+.disclosure { padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.disclosure summary { min-height: 44px; padding-block: var(--space-2); color: var(--color-brand); font-weight: var(--font-weight-semibold); cursor: pointer; }
+.section { margin-block: var(--space-3); }
+.section h3, .disclosure h3 { margin: 0 0 var(--space-2); font-size: var(--font-size-base); }
+.section p, .disclosure p, .example p { margin: var(--space-1) 0; overflow-wrap: anywhere; white-space: pre-line; }
+.tableScroll { overflow-x: auto; }
+.tableScroll table { width: 100%; border-collapse: collapse; text-align: start; }
+.tableScroll th, .tableScroll td { padding: var(--space-2); border-block-end: 1px solid var(--color-border); text-align: start; vertical-align: top; }
+.tableScroll th { background: var(--color-brand-subtle); }
+.related, .examples { margin: 0; padding: 0; list-style: none; }
+.related li { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-block: var(--space-2); }
+.example { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--color-border); }
+.japanese { line-height: 2.05; }
+.japanese rt, .translation, .pending { color: var(--color-text-secondary); }
+.pending { flex: 0 0 auto; font-size: var(--font-size-xs); }
+.audio { flex: 0 0 auto; color: var(--color-brand); background: var(--color-brand-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); min-height: 44px; padding-inline: var(--space-2); }
+.syncStatus { color: var(--color-text-secondary); font-size: var(--font-size-sm); margin: 0 0 var(--space-2); }

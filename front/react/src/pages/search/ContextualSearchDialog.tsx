@@ -1,3 +1,4 @@
+import { StudySupplement, StudyExampleRows, useStudySupplement } from '@/components/studycontent/StudySupplement'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -193,6 +194,7 @@ function WordPreview({ id }: { id: number }) {
 
 function GrammarPreview({ id }: { id: number }) {
   const { t } = useTranslation()
+  const supplement = useStudySupplement('grammar', id)
   const { result, retry } = useLookup<GrammarPoint>(`/api/v1/grammar/${id}`)
   if (result.status !== 'ready') return <PreviewStatus status={result.status} retry={retry} />
   const point = result.data
@@ -204,12 +206,15 @@ function GrammarPreview({ id }: { id: number }) {
       <p>{point.meaning}</p>
       {point.conjunction_rule && <p><strong>{t('grammar.detail.conjunction')}</strong> {point.conjunction_rule}</p>}
       {point.usage_note && <p>{point.usage_note}</p>}
-      {point.examples?.length > 0 && (
+      <StudySupplement detail={supplement} existing={[point.meaning,point.name,point.conjunction_rule,point.usage_note]} links={false} examples={false} />
+      {(Boolean(point.examples?.length) || Boolean(supplement?.examples?.length)) && (
         <section className={searchStyles.examples}>
           <h3>{t('search.examples')}</h3>
-          <ol>{point.examples.map((example, index) => (
-            <li key={index}><div><p lang="ja">{example.japanese}</p><p>{example.chinese}</p></div></li>
-          ))}</ol>
+          <ol>{point.examples?.map((example, index) => (
+            <li key={example.id ?? index}><div><p lang="ja">{example.japanese}</p><p>{example.chinese}</p>
+              {example.id && supplement?.translations?.[example.id]?.map(text => <p key={text}>{text}</p>)}
+            </div></li>
+          ))}<StudyExampleRows detail={supplement} /></ol>
         </section>
       )}
     </article>

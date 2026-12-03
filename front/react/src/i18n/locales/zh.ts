@@ -1,4 +1,5 @@
 const zh = {
+  studySupplement: { forms: '活用表', moreForms: '更多活用', syncedAt: '笔记最近同步于 {{time}}', title: '活用与用法补充', aliases: '其他写法', related: '自他动词辨析', examples: '补充例句', stop: '停止', audioPending: '语音待生成', audioError: '暂时无法播放例句，请重试。' },
   common: {
     translationRound: '本轮第 {{current}} / 共 {{total}} 题',
     dailyProgress: { loading: '正在加载今日进度', error: '今日进度暂不可用', plan: '今日计划 · {{scope}} · {{completed}}/{{goal}}', habit: '日常目标 {{completed}}/{{goal}}', notScheduled: '从今日任务进入可查看对应计划进度', taskUnavailable: '该任务今天无数量目标', scoped: '今日 {{completed}}/{{goal}} · {{scope}}' },

@@ -207,6 +207,22 @@ make run
 
 设置 `RESEND_API_KEY` 后会优先使用 Resend SMTP；如果没有设置 Resend，但设置了 `SMTP_HOST`，则使用通用 SMTP；两者都没有设置时，后端会使用 `StubMailer`，只把重置链接打印到日志。
 
+### Japanese 笔记同步
+
+在能读取 Obsidian `Japanese` 目录的机器上设置 `JAPANESE_VAULT_PATH`，并使用该环境的
+`DATABASE_URL`。首次先启动服务执行数据库迁移，再运行 `make japanese-study-plan` 查看匹配及待核对清单。
+`make japanese-study-sync` 立即同步一次。配置路径的学习端服务启动后同步一次，之后默认每 5 分钟同步，
+可用 `JAPANESE_VAULT_SYNC_INTERVAL` 调整。全局搜索页显示最近一次成功同步时间。
+
+同步只补充能匹配到现有词条或语法的笔记。无法唯一匹配的条目会出现在清单中。原条目、原例句和学习记录
+继续沿用已有 ID。同步失败时，学习端继续读取 PostgreSQL 中上次成功的内容。
+
+如需生成缺失例句音频，安装现有 Edge TTS 工具所需的 Python 依赖（`edge-tts` 和 `minio`），并把
+`JAPANESE_VAULT_TTS_PYTHON` 设为对应环境的 Python 路径。音频沿用线上 NanamiNeural、语速 −12%、
+音高 −3 Hz，写入学习端服务配置的 `AUDIO_STORE_PATH`（需要是该服务可读取的持久化目录）。
+已有同一文本的本地音频和 MinIO 编目会优先复用。
+
+
 ### TTS 语音合成
 
 支持三种 TTS 后端，通过 `--provider` 参数切换。

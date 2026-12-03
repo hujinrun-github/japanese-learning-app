@@ -1,6 +1,7 @@
 package word
 
 import (
+	"html"
 	"strings"
 	"unicode"
 
@@ -23,7 +24,7 @@ func init() {
 // Returns the original text unchanged if the tokenizer is unavailable.
 func FuriganaHTML(text string) string {
 	if sharedTokenizer == nil {
-		return text
+		return html.EscapeString(text)
 	}
 	tokens := sharedTokenizer.Tokenize(text)
 	var sb strings.Builder
@@ -32,16 +33,16 @@ func FuriganaHTML(text string) string {
 		if containsKanji(surface) {
 			reading, ok := tok.Reading()
 			if !ok {
-				sb.WriteString(surface)
+				sb.WriteString(html.EscapeString(surface))
 				continue
 			}
 			sb.WriteString("<ruby>")
-			sb.WriteString(surface)
+			sb.WriteString(html.EscapeString(surface))
 			sb.WriteString("<rt>")
-			sb.WriteString(katakanaToHiraganaStr(reading))
+			sb.WriteString(html.EscapeString(katakanaToHiraganaStr(reading)))
 			sb.WriteString("</rt></ruby>")
 		} else {
-			sb.WriteString(surface)
+			sb.WriteString(html.EscapeString(surface))
 		}
 	}
 	return sb.String()

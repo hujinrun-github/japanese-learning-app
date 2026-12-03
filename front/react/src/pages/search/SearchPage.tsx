@@ -1,3 +1,4 @@
+import { StudySyncStatus } from '@/components/studycontent/StudySupplement'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -61,6 +62,7 @@ export default function SearchPage() {
     <div className={styles.page}>
       <div className={styles.searchPanel}>
         <h1>{t('search.title')}</h1>
+        <StudySyncStatus />
         <SearchModeSwitch mode={mode} onChange={changeMode} />
         {(translationSeed !== null || mode === 'translate') && (
           <div hidden={mode !== 'translate'}><InstantTranslation initialText={translationSeed ?? query} /></div>

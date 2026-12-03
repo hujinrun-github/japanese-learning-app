@@ -1,4 +1,5 @@
 const en = {
+  studySupplement: { forms: 'Conjugation', moreForms: 'More forms', syncedAt: 'Notes last synced {{time}}', title: 'Forms and usage', aliases: 'Other spellings', related: 'Transitive and intransitive pairs', examples: 'Additional examples', stop: 'Stop', audioPending: 'Audio pending', audioError: 'Could not play the example. Please try again.' },
   common: {
     translationRound: 'This round: {{current}} / {{total}}',
     dailyProgress: { loading: 'Loading today’s progress', error: 'Today’s progress is unavailable', plan: 'Today’s plan · {{scope}} · {{completed}}/{{goal}}', habit: 'Daily goal {{completed}}/{{goal}}', notScheduled: 'Open a task from today’s plan to see its progress', taskUnavailable: 'This task has no quantity goal today', scoped: 'Today {{completed}}/{{goal}} · {{scope}}' },

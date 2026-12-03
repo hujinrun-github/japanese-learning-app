@@ -21,6 +21,7 @@ type SearchHit struct {
 	Meaning      string    `json:"meaning"`
 	PartOfSpeech string    `json:"part_of_speech"`
 	JLPTLevel    JLPTLevel `json:"jlpt_level"`
+	Snippet      string    `json:"snippet,omitempty"`
 }
 
 func (s *WordService) Search(ctx context.Context, query string) ([]SearchHit, error) {

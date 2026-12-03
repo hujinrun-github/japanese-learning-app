@@ -18,6 +18,7 @@ type GrammarSearchHit struct {
 	Name      string    `json:"name"`
 	Meaning   string    `json:"meaning"`
 	JLPTLevel JLPTLevel `json:"jlpt_level"`
+	Snippet   string    `json:"snippet,omitempty"`
 }
 
 // GrammarSearchResult is returned by GET /api/v1/grammar/search.
@@ -99,6 +100,7 @@ func (s *GrammarService) SearchByName(query string) (*GrammarSearchResult, error
 			Name:      p.Name,
 			Meaning:   p.Meaning,
 			JLPTLevel: p.JLPTLevel,
+			Snippet:   p.SearchSnippet,
 		})
 	}
 
