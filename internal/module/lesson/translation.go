@@ -47,14 +47,20 @@ type TranslationProgressStore interface {
 }
 
 type translationHandler struct {
-	store TranslationProgressStore
+	store           TranslationProgressStore
+	acceptedAnswers map[translationPrompt][]string
 }
 
-func RegisterTranslationRoutes(mux *http.ServeMux, store TranslationProgressStore) {
-	h := translationHandler{store: store}
+func RegisterTranslationRoutes(mux *http.ServeMux, store TranslationProgressStore) error {
+	accepted, err := loadAcceptedTranslations()
+	if err != nil {
+		return err
+	}
+	h := translationHandler{store: store, acceptedAnswers: accepted}
 	mux.HandleFunc("GET /api/v1/lessons/{id}/translation-progress", h.progress)
 	mux.HandleFunc("POST /api/v1/lessons/{id}/translation-progress/import", h.importProgress)
 	mux.HandleFunc("POST /api/v1/lessons/{id}/sentences/{index}/translation", h.grade)
+	return nil
 }
 
 func translationRequestIDs(w http.ResponseWriter, r *http.Request) (userID, lessonID int64, ok bool) {
@@ -85,10 +91,11 @@ func writeTranslationError(w http.ResponseWriter, r *http.Request, lessonID int6
 	httputil.WriteError(w, http.StatusInternalServerError, "ERR_INTERNAL", "could not load or save translation progress", "")
 }
 
-func assessLessonTranslation(q TranslationQuestion, answer string) SentenceTranslationResult {
+func (h translationHandler) assessLessonTranslation(q TranslationQuestion, answer string) SentenceTranslationResult {
 	assessment := translation.TranslationAssessment{Result: translation.AssessmentNoReference}
 	if q.Gradable {
-		assessment = translation.AssessTranslation(string(translation.DirectionJP2CN), q.Source, q.Reference, answer)
+		prompt := translationPrompt{Source: q.Source, Reference: q.Reference}
+		assessment = translation.AssessTranslation(string(translation.DirectionJP2CN), q.Source, q.Reference, answer, h.acceptedAnswers[prompt]...)
 	}
 	result := SentenceTranslationResult{Reference: q.Reference, Assessment: assessment}
 	switch assessment.Result {
@@ -118,7 +125,7 @@ func (h translationHandler) progress(w http.ResponseWriter, r *http.Request) {
 	for i := range progress.Submissions {
 		submission := &progress.Submissions[i]
 		question := TranslationQuestion{Source: submission.Source, Reference: submission.Reference, Gradable: true}
-		submission.SentenceTranslationResult = assessLessonTranslation(question, submission.Answer)
+		submission.SentenceTranslationResult = h.assessLessonTranslation(question, submission.Answer)
 	}
 	httputil.WriteJSON(w, http.StatusOK, httputil.APIResponse{Data: progress})
 }
@@ -154,7 +161,7 @@ func (h translationHandler) grade(w http.ResponseWriter, r *http.Request) {
 		if question.Index != index || strings.TrimSpace(question.Source) == "" {
 			continue
 		}
-		result := assessLessonTranslation(question, answer)
+		result := h.assessLessonTranslation(question, answer)
 		if result.Assessment.Result != translation.AssessmentNoReference {
 			submission := TranslationSubmission{Index: index, Source: question.Source, Answer: answer, SentenceTranslationResult: result}
 			count, err := h.store.SaveTranslationSubmissions(ctx, userID, lessonID, []TranslationSubmission{submission}, false)
@@ -212,7 +219,7 @@ func (h translationHandler) importProgress(w http.ResponseWriter, r *http.Reques
 			continue
 		}
 		delete(byIndex, item.Index)
-		result := assessLessonTranslation(question, answer)
+		result := h.assessLessonTranslation(question, answer)
 		if result.Assessment.Result != translation.AssessmentNoReference {
 			submissions = append(submissions, TranslationSubmission{Index: item.Index, Source: question.Source, Answer: answer, SentenceTranslationResult: result})
 		}

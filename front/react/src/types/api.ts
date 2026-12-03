@@ -428,6 +428,7 @@ export interface TranslationFeedback {
 
 export interface TranslationAssessment {
   result: 'reference_match' | 'equivalent' | 'meaning_changed' | 'unrecognized' | 'no_reference'
+  issue?: 'polarity' | 'participant' | 'activity' | 'time'
   grammar_explanations?: GrammarExplanation[]
   grammar_source?: 'bank' | 'local'
 }
