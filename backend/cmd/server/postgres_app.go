@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"path/filepath"
 	"time"
 
@@ -25,6 +26,7 @@ import (
 	"japanese-learning-app/internal/module/review"
 	"japanese-learning-app/internal/module/shadowing"
 	"japanese-learning-app/internal/module/speaking"
+	"japanese-learning-app/internal/module/studynotes"
 	"japanese-learning-app/internal/module/studyplan"
 	"japanese-learning-app/internal/module/summary"
 	"japanese-learning-app/internal/module/translation"
@@ -73,6 +75,23 @@ func buildPostgresServerMux(ctx context.Context, cfg *config.Config, staticDir, 
 	go func() { defer close(workerDone); flowspaceService.Run(workerContext) }()
 	closeDatabase := cleanup
 	cleanup = func() { stopWorker(); <-workerDone; closeDatabase() }
+
+	studyNotes := studynotes.NewStore(db)
+	if vault := os.Getenv("JAPANESE_VAULT_PATH"); vault != "" {
+		interval, err := studynotes.ParseInterval(os.Getenv("JAPANESE_VAULT_SYNC_INTERVAL"))
+		if err != nil {
+			cleanup()
+			return nil, nil, fmt.Errorf("buildPostgresServerMux Japanese study configuration: %w", err)
+		}
+		var audio *studynotes.AudioWorker
+		if python := os.Getenv("JAPANESE_VAULT_TTS_PYTHON"); python != "" && cfg.AudioStorePath != "" {
+			audio = &studynotes.AudioWorker{Root: cfg.AudioStorePath, Python: python, Script: envOrDefault("JAPANESE_VAULT_TTS_SCRIPT", "./scripts/tts_japanese_study.py")}
+		}
+		done := make(chan struct{})
+		go func() { defer close(done); studyNotes.Run(workerContext, vault, interval, audio) }()
+		closeWorkers := cleanup
+		cleanup = func() { stopWorker(); <-done; closeWorkers() }
+	}
 
 	// ── AI reviewers ─────────────────────────────────────────────────────────
 	aiAPIKey := cfg.AIAPIKey
@@ -157,6 +176,7 @@ func buildPostgresServerMux(ctx context.Context, cfg *config.Config, staticDir, 
 	studyPlanH.RegisterRoutes(protectedMux, mux)
 	flowspace.NewHandler(flowspaceService).RegisterRoutes(protectedMux)
 	userH.RegisterProtectedRoutes(protectedMux)
+	studynotes.RegisterRoutes(protectedMux, studyNotes, cfg.AudioStorePath)
 	wordH.RegisterRoutes(protectedMux)
 	grammarH.RegisterRoutes(protectedMux)
 	lessonH.RegisterRoutes(protectedMux)
@@ -184,6 +204,7 @@ func buildPostgresServerMux(ctx context.Context, cfg *config.Config, staticDir, 
 	mux.Handle("/api/v1/study-plan", authenticated)
 	mux.Handle("/api/v1/study-plan/", authenticated)
 	mux.Handle("/api/v1/integrations/", authenticated)
+	mux.Handle("/api/v1/japanese-study/", authenticated)
 	mux.Handle("/api/v1/words/", authenticated)
 	mux.Handle("/api/v1/grammar", authenticated)
 	mux.Handle("/api/v1/grammar/", authenticated)

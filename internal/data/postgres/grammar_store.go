@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"japanese-learning-app/internal/module/grammar"
+	"japanese-learning-app/internal/module/studynotes"
 	"japanese-learning-app/internal/store"
 )
 
@@ -640,15 +641,23 @@ func normalizeStringSlice(values []string) []string {
 }
 
 // SearchCandidates normalizes and ranks exact matches before applying LIMIT.
-// This query deliberately excludes examples and quiz tables.
+// Examples and supplemental text are searched while the response stays answer-free.
 func (s *GrammarStore) SearchCandidates(query string, limit int) ([]grammar.GrammarPoint, error) {
 	rows, err := s.db.QueryContext(context.Background(), `WITH entries AS (
- SELECT id,name,meaning,jlpt_level,updated_at,
+ SELECT id,name,meaning,jlpt_level,updated_at,conjunction_rule,usage_note,
  btrim(regexp_replace(btrim(ltrim(btrim(name), ' 　〜～~「」『』"'''), ' 　「」『』"'''), '[（(].*$', '')) AS normalized_name
  FROM grammar_points)
- SELECT id,name,meaning,jlpt_level FROM entries
+ SELECT id,name,meaning,jlpt_level,
+ (SELECT document FROM japanese_study_notes n WHERE n.grammar_point_id=entries.id
+  AND n.archived_at IS NULL AND $3<>'' AND strpos(n.search_text,$3)>0
+  ORDER BY n.source_path LIMIT 1)
+ FROM entries
  WHERE strpos(lower(normalized_name),lower($1))>0 OR strpos(lower(meaning),lower($1))>0
- ORDER BY (normalized_name=$1) DESC,length(name),updated_at DESC,id DESC LIMIT $2`, query, limit)
+ OR strpos(lower(conjunction_rule),lower($1))>0 OR strpos(lower(usage_note),lower($1))>0
+ OR ($3 <> '' AND EXISTS(SELECT 1 FROM japanese_study_notes n WHERE n.grammar_point_id=entries.id AND n.archived_at IS NULL AND strpos(n.search_text,$3)>0))
+ OR EXISTS(SELECT 1 FROM grammar_examples e WHERE e.grammar_point_id=entries.id AND
+   (strpos(lower(normalize(e.japanese,NFKC)),lower(normalize($1,NFKC)))>0 OR strpos(lower(normalize(e.chinese,NFKC)),lower(normalize($1,NFKC)))>0))
+ ORDER BY (normalized_name=$1) DESC,length(name),updated_at DESC,id DESC LIMIT $2`, query, limit, studynotes.Fold(query))
 	if err != nil {
 		return nil, fmt.Errorf("postgres.GrammarStore.SearchCandidates query: %w", translateError(err))
 	}
@@ -656,9 +665,15 @@ func (s *GrammarStore) SearchCandidates(query string, limit int) ([]grammar.Gram
 	result := []grammar.GrammarPoint{}
 	for rows.Next() {
 		var p grammar.GrammarPoint
-		if err := rows.Scan(&p.ID, &p.Name, &p.Meaning, &p.JLPTLevel); err != nil {
+		var document []byte
+		if err := rows.Scan(&p.ID, &p.Name, &p.Meaning, &p.JLPTLevel, &document); err != nil {
 			return nil, fmt.Errorf("scan grammar search: %w", err)
 		}
+		snippet, err := studynotes.SearchSnippet(document, query)
+		if err != nil {
+			return nil, fmt.Errorf("decode grammar search snippet: %w", err)
+		}
+		p.SearchSnippet = snippet
 		result = append(result, p)
 	}
 	if err := rows.Err(); err != nil {

@@ -23,7 +23,7 @@ export function useLookup<T>(path: string | null) {
     return () => controller.abort()
   }, [path, attempt])
 
-  const result: LookupResult<T> = response && response.path === path ? response.result : { status: 'loading' }
+  const result: LookupResult<T> = response?.path === path ? response.result : { status: 'loading' }
   return {
     result,
     retry: () => {

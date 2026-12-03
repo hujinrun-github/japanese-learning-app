@@ -144,6 +144,7 @@ export interface GrammarPointWithStatus extends GrammarPoint {
 
 // Grammar library search (GET /api/v1/grammar/search?q=...)
 export interface GrammarSearchHit {
+  snippet?: string
   id: number
   name: string
   meaning: string

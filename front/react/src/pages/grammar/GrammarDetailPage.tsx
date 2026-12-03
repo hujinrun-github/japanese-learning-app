@@ -1,3 +1,4 @@
+import { StudySupplement, StudyExampleRows, useStudySupplement } from '@/components/studycontent/StudySupplement'
 import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { DailyPracticeProgress } from '@/components/ui/DailyPracticeProgress'
 import { useSourceAnchor } from '@/hooks/useSourceAnchor'
@@ -25,6 +26,7 @@ import styles from './GrammarDetailPage.module.css'
 export function GrammarDetailPage({ fromTranslation = false }: { fromTranslation?: boolean }) {
   const { t } = useTranslation()
   const { id } = useParams<{ id: string }>()
+  const supplement = useStudySupplement('grammar', Number(id) || undefined)
   const navigate = useNavigate()
   const { state, search, hash } = useLocation()
   const { quizOpen: initialQuizOpen, anchor } = grammarDeepLink(search, hash)
@@ -176,12 +178,14 @@ export function GrammarDetailPage({ fromTranslation = false }: { fromTranslation
         </div>
       )}
 
+      <StudySupplement detail={supplement} existing={[point.meaning,point.name,point.conjunction_rule,point.usage_note]} examples={false} query={params.get('q')} />
+
       {/* Examples */}
-      {point.examples && point.examples.length > 0 && (
+      {(Boolean(point.examples?.length) || Boolean(supplement?.examples?.length)) && (
         <div className={styles.section} id="examples" tabIndex={-1}>
           <div className={styles.sectionTitle}>{t('grammar.detail.examples')}</div>
           <div className={styles.exampleList}>
-            {point.examples.map((ex, i) => (
+            {point.examples?.map((ex, i) => (
               <div key={ex.id ?? i} id={ex.id ? `example-${ex.id}` : undefined} tabIndex={ex.id ? -1 : undefined} className={styles.exampleItem}>
                 <div className={styles.exampleJaRow}>
                   {ex.furigana_html ? (
@@ -201,9 +205,11 @@ export function GrammarDetailPage({ fromTranslation = false }: { fromTranslation
                   {ex.id && <ErrataButton module="grammar" itemKey={`${point.id}:example:${ex.id}`} label={ex.japanese} />}
                 </div>
                 <div className={styles.exampleZh}>{ex.chinese}</div>
+                {ex.id && supplement?.translations?.[ex.id]?.map(text => <div className={styles.exampleZh} key={text}>{text}</div>)}
               </div>
             ))}
           </div>
+          {Boolean(supplement?.examples?.length) && <ol className={styles.exampleList}><StudyExampleRows detail={supplement} /></ol>}
         </div>
       )}
 

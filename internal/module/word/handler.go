@@ -252,6 +252,13 @@ func (h *WordHandler) handleGetWord(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	for index := range wrd.Examples {
+		example := &wrd.Examples[index]
+		if example.FuriganaHTML == "" && example.Japanese != "" {
+			example.FuriganaHTML = FuriganaHTML(example.Japanese)
+		}
+	}
+
 	type enriched struct {
 		Word
 		RelatedNotes []NoteDigest `json:"related_notes"`

@@ -1,0 +1,262 @@
+[
+  {
+    "kanji_form": "あとで",
+    "reading": "あとで",
+    "part_of_speech": "副词",
+    "meaning": "待会儿；之后",
+    "jlpt_level": "N5",
+    "examples": [
+      {
+        "japanese": "あとで電話します。",
+        "chinese": "我待会儿打电话。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "呼び合う",
+    "reading": "よびあう",
+    "part_of_speech": "五段动词",
+    "meaning": "互相呼唤；互相称呼",
+    "jlpt_level": "N3",
+    "examples": [
+      {
+        "japanese": "子どもたちは互いの名前を呼び合った。",
+        "chinese": "孩子们互相喊着对方的名字。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "顔を合わせる",
+    "reading": "かおをあわせる",
+    "part_of_speech": "惯用表达",
+    "meaning": "见面；碰面",
+    "jlpt_level": "N2",
+    "examples": [
+      {
+        "japanese": "久しぶりに高校の友達と顔を合わせた。",
+        "chinese": "和许久未见的高中朋友碰面了。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "商う",
+    "reading": "あきなう",
+    "part_of_speech": "五段动词",
+    "meaning": "经营；做某种商品的买卖",
+    "jlpt_level": "N1",
+    "examples": [
+      {
+        "japanese": "この店では地元の野菜を商っている。",
+        "chinese": "这家店经营当地的蔬菜。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "二日酔い",
+    "reading": "ふつかよい",
+    "part_of_speech": "名词",
+    "meaning": "宿醉",
+    "jlpt_level": "N2",
+    "examples": [
+      {
+        "japanese": "昨日飲みすぎて、今日は二日酔いだ。",
+        "chinese": "昨天喝多了，今天宿醉。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "呼び捨て",
+    "reading": "よびすて",
+    "part_of_speech": "名词",
+    "meaning": "直呼其名，不加敬称",
+    "jlpt_level": "N2",
+    "examples": [
+      {
+        "japanese": "先輩を呼び捨てにしないでください。",
+        "chinese": "请不要不加敬称地直呼前辈的名字。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "おみくじ",
+    "reading": "おみくじ",
+    "part_of_speech": "名词",
+    "meaning": "在神社或寺庙抽到的签；抽签",
+    "jlpt_level": "N3",
+    "examples": [
+      {
+        "japanese": "神社でおみくじを引いた。",
+        "chinese": "我在神社抽了签。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "胸毛",
+    "reading": "むなげ",
+    "part_of_speech": "名词",
+    "meaning": "胸毛；长在胸部的体毛",
+    "jlpt_level": "N2",
+    "examples": [
+      {
+        "japanese": "胸毛が濃い人もいる。",
+        "chinese": "也有人胸毛比较浓密。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "貧窮",
+    "reading": "ひんきゅう",
+    "part_of_speech": "名词",
+    "meaning": "贫穷；生活陷入困窘（书面语）",
+    "jlpt_level": "N1",
+    "examples": [
+      {
+        "japanese": "長引く不況で生活が貧窮した。",
+        "chinese": "经济不景气持续了很久，生活变得困窘。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "カスハラ",
+    "reading": "かすはら",
+    "part_of_speech": "名词",
+    "meaning": "顾客骚扰；顾客对员工提出无理要求或实施骚扰",
+    "jlpt_level": "N1",
+    "examples": [
+      {
+        "japanese": "店はカスハラへの対応を見直した。",
+        "chinese": "店家重新审视了应对顾客骚扰的办法。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "お化け屋敷",
+    "reading": "おばけやしき",
+    "part_of_speech": "名词",
+    "meaning": "鬼屋（游乐场、庆典等的娱乐设施）",
+    "jlpt_level": "N3",
+    "examples": [
+      {
+        "japanese": "遊園地のお化け屋敷に入った。",
+        "chinese": "我们进了游乐场的鬼屋。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "どんぐり",
+    "reading": "どんぐり",
+    "part_of_speech": "名词",
+    "meaning": "橡子；橡果",
+    "jlpt_level": "N3",
+    "examples": [
+      {
+        "japanese": "公園でどんぐりを拾った。",
+        "chinese": "我在公园里捡了橡子。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "寒さ",
+    "reading": "さむさ",
+    "part_of_speech": "名词",
+    "meaning": "寒冷程度；寒冷",
+    "jlpt_level": "N4",
+    "examples": [
+      {
+        "japanese": "今年の冬は寒さが厳しい。",
+        "chinese": "今年冬天非常冷。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "金星",
+    "reading": "きんせい",
+    "part_of_speech": "名词",
+    "meaning": "金星；太阳系中位于地球轨道内侧的一颗行星",
+    "jlpt_level": "N2",
+    "examples": [
+      {
+        "japanese": "今夜は西の空に金星が見える。",
+        "chinese": "今晚在西边的天空可以看到金星。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "おせち",
+    "reading": "おせち",
+    "part_of_speech": "名词",
+    "meaning": "日本传统正月料理；年菜",
+    "jlpt_level": "N3",
+    "examples": [
+      {
+        "japanese": "お正月に家族でおせちを食べた。",
+        "chinese": "新年时我们一家人吃了传统年菜。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "じゃがいも",
+    "reading": "じゃがいも",
+    "part_of_speech": "名词",
+    "meaning": "土豆；马铃薯",
+    "jlpt_level": "N4",
+    "examples": [
+      {
+        "japanese": "カレーにじゃがいもを入れます。",
+        "chinese": "往咖喱里放土豆。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "たまねぎ",
+    "reading": "たまねぎ",
+    "part_of_speech": "名词",
+    "meaning": "洋葱",
+    "jlpt_level": "N4",
+    "examples": [
+      {
+        "japanese": "たまねぎを薄く切ってください。",
+        "chinese": "请把洋葱切成薄片。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "キムチ",
+    "reading": "きむち",
+    "part_of_speech": "名词",
+    "meaning": "韩式泡菜",
+    "jlpt_level": "N3",
+    "examples": [
+      {
+        "japanese": "ご飯と一緒にキムチを食べた。",
+        "chinese": "我把韩式泡菜和米饭一起吃了。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "おでん",
+    "reading": "おでん",
+    "part_of_speech": "名词",
+    "meaning": "关东煮；在日式高汤里炖煮的食物",
+    "jlpt_level": "N3",
+    "examples": [
+      {
+        "japanese": "寒い日に温かいおでんを食べる。",
+        "chinese": "冷天吃热乎乎的关东煮。"
+      }
+    ]
+  },
+  {
+    "kanji_form": "賄い",
+    "reading": "まかない",
+    "part_of_speech": "名词",
+    "meaning": "员工餐；店家或宿舍供给的伙食",
+    "jlpt_level": "N2",
+    "examples": [
+      {
+        "japanese": "仕事のあと、店で賄いを食べた。",
+        "chinese": "工作结束后，我在店里吃了员工餐。"
+      }
+    ]
+  }
+]

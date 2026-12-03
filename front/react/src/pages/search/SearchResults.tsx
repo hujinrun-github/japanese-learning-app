@@ -10,8 +10,8 @@ import styles from './SearchPage.module.css'
 export const searchFilters = ['all', 'words', 'grammar'] as const
 export type SearchFilter = typeof searchFilters[number]
 export type SearchEntry = { type: Exclude<SearchFilter, 'all'>; id: number }
-type WordHit = Pick<Word, 'id' | 'kanji_form' | 'reading' | 'meaning' | 'part_of_speech' | 'jlpt_level'>
-type SearchCard = { id: number; to: string; title: string; meaning: string; level: JLPTLevel; reading?: string; partOfSpeech?: string }
+type WordHit = Pick<Word, 'id' | 'kanji_form' | 'reading' | 'meaning' | 'part_of_speech' | 'jlpt_level'> & { snippet?: string }
+type SearchCard = { id: number; to: string; title: string; meaning: string; snippet?: string; level: JLPTLevel; reading?: string; partOfSpeech?: string }
 const previewLimit = 3
 
 interface SearchResultsProps {
@@ -35,6 +35,7 @@ export function SearchResults({ query, filter, onFilter, onOpenEntry }: SearchRe
     title: word.kanji_form || word.reading,
     reading: word.reading !== word.kanji_form && word.kanji_form ? word.reading : undefined,
     meaning: word.meaning,
+    snippet: word.snippet,
     partOfSpeech: word.part_of_speech,
     level: word.jlpt_level,
   })) : []
@@ -43,6 +44,7 @@ export function SearchResults({ query, filter, onFilter, onOpenEntry }: SearchRe
     to: `/grammar/${point.id}`,
     title: point.name,
     meaning: point.meaning,
+    snippet: point.snippet,
     level: point.jlpt_level,
   })) : []
 
@@ -85,6 +87,7 @@ export function SearchResults({ query, filter, onFilter, onOpenEntry }: SearchRe
                     </span>
                     {card.partOfSpeech && <span className={styles.partOfSpeech}>{card.partOfSpeech}</span>}
                     <span className={styles.cardMeaning}>{card.meaning}</span>
+                    {card.snippet && <span className={styles.cardSnippet}>{card.snippet}</span>}
                   </span>
                   <Badge level={card.level} size="sm" />
                 </ResultAction>

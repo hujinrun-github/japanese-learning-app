@@ -42,6 +42,7 @@ type GrammarExample struct {
 
 // GrammarPoint 语法点（内容库）
 type GrammarPoint struct {
+	SearchSnippet   string           `json:"-"`
 	ID              int64            `json:"id"`
 	Name            string           `json:"name"`             // 如「〜てもいい」
 	Meaning         string           `json:"meaning"`          // 中文意思

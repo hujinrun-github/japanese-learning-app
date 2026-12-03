@@ -1,3 +1,4 @@
+import { StudySupplement, StudyExampleRows, useStudySupplement } from '@/components/studycontent/StudySupplement'
 import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -28,15 +29,16 @@ export default function WordEntryPage() {
           <button className={styles.textButton} onClick={retry}>{t('search.retry')}</button>
         </div>
       )}
-      {result.status === 'ready' && <WordEntry word={result.data} />}
+      {result.status === 'ready' && <WordEntry word={result.data} query={new URLSearchParams(search).get('q')} />}
     </div>
   )
 }
 
-export function WordEntry({ word, contextualLookup = true }: { word: Word; contextualLookup?: boolean }) {
+export function WordEntry({ word, contextualLookup = true, query }: { word: Word; contextualLookup?: boolean; query?: string | null }) {
   const { t } = useTranslation()
+  const supplement = useStudySupplement('word', word.id)
   const title = word.kanji_form || word.reading
-  const traits = [word.part_of_speech, word.verb_type].filter(Boolean)
+  const traits = [...new Set([word.part_of_speech, word.verb_type, ...(supplement?.traits ?? [])].filter(Boolean))]
   return (
     <article className={styles.entry}>
       <header className={styles.entryHead}>
@@ -52,11 +54,12 @@ export function WordEntry({ word, contextualLookup = true }: { word: Word; conte
       </button>
       {traits.length > 0 && <p className={styles.partOfSpeech}>{traits.join(' · ')}</p>}
       <p className={styles.definition}>{word.meaning}</p>
-      {word.examples?.length > 0 && (
+      <StudySupplement detail={supplement} existing={[word.meaning,word.reading,title]} links={contextualLookup} examples={false} query={query} />
+      {(Boolean(word.examples?.length) || Boolean(supplement?.examples?.length)) && (
         <section className={styles.examples} id={contextualLookup ? 'examples' : undefined} tabIndex={contextualLookup ? -1 : undefined}>
           <h2>{t('search.examples')}</h2>
           <ol>
-            {word.examples.map((example, index) => (
+            {word.examples?.map((example, index) => (
               <li key={example.id ?? index}
                 id={contextualLookup && example.id ? `example-${example.id}` : undefined}
                 tabIndex={contextualLookup && example.id ? -1 : undefined}>
@@ -68,6 +71,7 @@ export function WordEntry({ word, contextualLookup = true }: { word: Word; conte
                     <p lang="ja" data-dictionary-text={contextualLookup ? '' : undefined}>{example.japanese}</p>
                   )}
                   <p>{example.chinese}</p>
+                  {example.id && supplement?.translations?.[example.id]?.map(text => <p key={text}>{text}</p>)}
                   {contextualLookup && <DictionaryButton text={example.japanese} />}
                   {contextualLookup && example.id && (
                     <ErrataButton module="word" itemKey={`${word.id}:example:${example.id}`} label={example.japanese} />
@@ -77,6 +81,7 @@ export function WordEntry({ word, contextualLookup = true }: { word: Word; conte
                   onClick={() => void speakExample(example.japanese)}>🔊</button>
               </li>
             ))}
+            <StudyExampleRows detail={supplement} />
           </ol>
         </section>
       )}

@@ -39,6 +39,8 @@ func Run(args []string) int {
 		return runImportLessons(args[1:])
 	case "import-lessons-postgres":
 		return runImportLessonsPostgres(args[1:])
+	case "sync-japanese-study":
+		return runSyncJapaneseStudy(args[1:])
 	case "seed-listening":
 		return runSeedListening(args[1:])
 	case "import-speaking":
@@ -64,6 +66,7 @@ func printUsage() {
 	fmt.Fprintln(os.Stderr, "usage: japanese-learning-app <command> [options]")
 	fmt.Fprintln(os.Stderr, "")
 	fmt.Fprintln(os.Stderr, "commands:")
+	fmt.Fprintln(os.Stderr, "  sync-japanese-study --vault <path> [--apply | --audio-plan]  supplement existing words and grammar from Japanese")
 	fmt.Fprintln(os.Stderr, "  import-words    --file <path> | --json <json>  import words")
 	fmt.Fprintln(os.Stderr, "  import-grammar  --file <path> | --json <json>  import grammar points")
 	fmt.Fprintln(os.Stderr, "  import-lessons  --file <path> | --json <json>  import lessons")

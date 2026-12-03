@@ -1,4 +1,5 @@
 const ja = {
+  studySupplement: { forms: '活用表', moreForms: 'さらに見る', syncedAt: 'ノートの最終同期 {{time}}', title: '活用と用法', aliases: '別の表記', related: '自動詞と他動詞', examples: '追加の例文', stop: '停止', audioPending: '音声準備中', audioError: '例文を再生できませんでした。' },
   common: {
     translationRound: '今回 {{current}} / {{total}} 問目',
     dailyProgress: { loading: '今日の進捗を読み込み中', error: '今日の進捗を取得できませんでした', plan: '今日の計画 · {{scope}} · {{completed}}/{{goal}}', habit: '日々の目標 {{completed}}/{{goal}}', notScheduled: '今日のタスクから計画の進捗を確認できます', taskUnavailable: 'このタスクには今日の数量目標がありません', scoped: '今日 {{completed}}/{{goal}} · {{scope}}' },

@@ -1,3 +1,4 @@
+import { StudySupplement, useStudySupplement } from '@/components/studycontent/StudySupplement'
 import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { DailyPracticeProgress } from '@/components/ui/DailyPracticeProgress'
 import { useDailyPracticeProgress } from '@/hooks/useDailyPracticeProgress'
@@ -35,6 +36,11 @@ const READING_TYPE_LABELS: Record<string, string> = {
 
 type ReviewMode = 'recognition' | 'dictation'
 type ReviewCard = Omit<WordCard, 'record'> & { record?: WordCard['record'] }
+
+function ReviewStudySupplement({ word }: { word: Word }) {
+  const supplement = useStudySupplement('word', word.id)
+  return <StudySupplement detail={supplement} existing={[word.meaning,word.reading,word.kanji_form]} />
+}
 
 export function WordAnswerReading({ word }: { word: Pick<Word, 'reading' | 'reading_type' | 'part_of_speech' | 'verb_type'> }) {
   const partOfSpeech = word.part_of_speech?.trim()
@@ -672,6 +678,7 @@ export function WordReviewPage() {
                     ))}
                   </>
                 )}
+                <ReviewStudySupplement word={card!.word} />
                 {card!.record && <div className={styles.masteryBar}>
                   <ProgressBar
                     value={(card!.record?.mastery_level ?? 0) * 20}
