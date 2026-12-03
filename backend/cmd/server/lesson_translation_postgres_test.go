@@ -12,6 +12,7 @@ import (
 
 	"japanese-learning-app/internal/config"
 	"japanese-learning-app/internal/module/lesson"
+	"japanese-learning-app/internal/module/translation"
 	"japanese-learning-app/internal/module/user"
 	"japanese-learning-app/internal/testdb"
 )
@@ -86,6 +87,112 @@ func TestPostgresLessonTranslationNumberEquivalence(t *testing.T) {
 	}
 	if persistedAnswer != submission.Answer || persistedResult != "unrecognized" {
 		t.Errorf("loading progress changed persisted submission: answer=%q, result=%q", persistedAnswer, persistedResult)
+	}
+}
+
+func TestPostgresLessonTranslationAcceptedAnswers(t *testing.T) {
+	db := newMigratedPostgresServerDB(t)
+	var lessonID, userID int64
+	if err := db.QueryRow(`INSERT INTO lessons (title, jlpt_level) VALUES ('はじめまして', 'N5') RETURNING id`).Scan(&lessonID); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`INSERT INTO users (email, password_hash) VALUES ('alternative-translation@example.test', 'test') RETURNING id`).Scan(&userID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO lesson_sentences (lesson_id, position, tokens, chinese) VALUES
+		($1, 0, '[{"surface":"趣味は音楽を聴くことです。"}]', '爱好是听音乐。'),
+		($1, 1, '[{"surface":"私は田中と申します。"}]', '我叫田中（敬语）。'),
+		($1, 2, '[{"surface":"私は田中と申します。"}]', '旧题的参考译文。'),
+		($1, 3, '[{"surface":"私は佐藤と申します。"}]', '我叫田中（敬语）。')`, lessonID); err != nil {
+		t.Fatal(err)
+	}
+	const screenshotAnswer = "兴趣是听音乐。"
+	const acceptedName = "我叫田中。"
+	if _, err := db.Exec(`INSERT INTO lesson_translation_submissions
+		(user_id, lesson_id, sentence_index, source_text, reference_translation, answer, assessment)
+		VALUES ($1,$2,0,'趣味は音楽を聴くことです。','爱好是听音乐。',$3,'{"result":"unrecognized"}'),
+		       ($1,$2,1,'私は田中と申します。','我叫田中（敬语）。',$4,'{"result":"unrecognized"}')`,
+		userID, lessonID, screenshotAnswer, acceptedName); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := &config.Config{
+		DatabaseURL: testdb.URL(t, db), DBMaxOpenConns: 4, DBMaxIdleConns: 2,
+		DBConnMaxLifetime: time.Minute, AppTimezone: time.UTC, JWTSecret: "alternative-translation-test-secret",
+	}
+	mux, cleanup, err := buildPostgresServerMux(context.Background(), cfg, t.TempDir(), t.TempDir(), &user.StubMailer{}, "http://localhost")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cleanup()
+	token, _, err := user.SignToken(userID, cfg.JWTSecret, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := func(t *testing.T, method, path, body string, status int, dst any) {
+		t.Helper()
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Content-Type", "application/json")
+		resp := httptest.NewRecorder()
+		mux.ServeHTTP(resp, req)
+		if resp.Code != status {
+			t.Fatalf("status = %d, want %d: %s", resp.Code, status, resp.Body)
+		}
+		if dst != nil {
+			if err := json.Unmarshal(resp.Body.Bytes(), dst); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	progressPath := fmt.Sprintf("/api/v1/lessons/%d/translation-progress", lessonID)
+	t.Run("historical answers are regraded on read", func(t *testing.T) {
+		var reply struct{ Data lesson.TranslationProgress }
+		request(t, http.MethodGet, progressPath, "", http.StatusOK, &reply)
+		want := []string{screenshotAnswer, acceptedName}
+		if len(reply.Data.Submissions) != len(want) {
+			t.Fatalf("submissions = %+v", reply.Data.Submissions)
+		}
+		for i, submission := range reply.Data.Submissions {
+			if submission.Answer != want[i] || submission.Assessment.Result != "equivalent" ||
+				submission.Score == nil || *submission.Score != 100 {
+				t.Errorf("answer %d was not regraded: %+v", i, submission)
+			}
+		}
+		var unchanged int
+		if err := db.QueryRow(`SELECT count(*) FROM lesson_translation_submissions
+			WHERE user_id=$1 AND lesson_id=$2 AND score IS NULL AND assessment->>'result'='unrecognized'`,
+			userID, lessonID).Scan(&unchanged); err != nil || unchanged != len(want) {
+			t.Fatalf("persisted assessments changed: rows=%d error=%v", unchanged, err)
+		}
+	})
+	for _, tc := range []struct {
+		name, answer, result, issue string
+		index, score                int
+	}{
+		{"screenshot answer", screenshotAnswer, "equivalent", "", 0, 100},
+		{"configured answer", acceptedName, "equivalent", "", 1, 100},
+		{"changed activity", "兴趣是看电影。", "meaning_changed", "activity", 0, 0},
+		{"unknown activity", "兴趣是听歌剧。", "unrecognized", "", 0, -1},
+		{"different reference", acceptedName, "unrecognized", "", 2, -1},
+		{"different original", acceptedName, "unrecognized", "", 3, -1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var reply struct {
+				Data lesson.SentenceTranslationResult
+			}
+			path := fmt.Sprintf("/api/v1/lessons/%d/sentences/%d/translation", lessonID, tc.index)
+			request(t, http.MethodPost, path, fmt.Sprintf(`{"user_translation":%q}`, tc.answer), http.StatusOK, &reply)
+			score := -1
+			if reply.Data.Score != nil {
+				score = *reply.Data.Score
+			}
+			if reply.Data.Assessment.Result != translation.AssessmentResult(tc.result) ||
+				reply.Data.Assessment.Issue != translation.AssessmentIssue(tc.issue) || score != tc.score {
+				t.Errorf("assessment=%+v score=%d, want result=%q issue=%q score=%d",
+					reply.Data.Assessment, score, tc.result, tc.issue, tc.score)
+			}
+		})
 	}
 }
 

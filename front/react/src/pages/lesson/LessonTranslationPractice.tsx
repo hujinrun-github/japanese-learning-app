@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } f
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { apiFetch } from '@/api/client'
+import { translationAssessmentDetailKeys } from '@/util/translationAssessment'
 import { useAuth } from '@/contexts/AuthContext'
 import { Spinner } from '@/components/ui/Spinner'
 import type { IndexedSentence } from './lessonSelection'
@@ -150,7 +151,7 @@ export function LessonTranslationPractice({ lessonId, sentences, renderPrompt }:
           <div className={styles.result} data-result={result.assessment.result} role="status">
             {result.score !== null && <strong>{t('lesson.translation.score', { score: result.score })}</strong>}
             <p><b>{t(`translation.assessment.${result.assessment.result}.title`)}</b></p>
-            <p>{t(`translation.assessment.${result.assessment.result}.detail`)}</p>
+            <p>{t(translationAssessmentDetailKeys(result.assessment))}</p>
             {result.reference_translation && (
               <div className={styles.reference}>
                 <h3>{t('lesson.translation.reference')}</h3>

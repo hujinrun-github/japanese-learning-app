@@ -175,6 +175,12 @@ const ja = {
     emptyForLevels: '{{levels}} に未練習の翻訳問題はありません。',
     noReference: 'この問題にはまだ参考訳がありません。',
     assessment: {
+      issue: {
+        polarity: '訳文と原文で肯定と否定が逆になっています。否定の表現を確認してください。',
+        participant: '訳文と原文で登場人物が異なります。誰について述べているか確認してください。',
+        activity: '訳文の趣味が原文と異なります。動作とその対象を確認してください。',
+        time: '訳文の起床時刻が原文と異なります。時刻を確認してください。',
+      },
       reference_match: { title: '正解', detail: 'あなたの訳は参考訳と一致しています。' },
       equivalent: { title: '正解・同じ意味', detail: '表現は違いますが、参考訳と同じ意味です。' },
       meaning_changed: { title: '意味が変わっています', detail: '登場人物や肯定・否定などが原文と異なります。参考訳を確認してください。' },

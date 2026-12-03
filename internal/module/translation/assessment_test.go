@@ -221,7 +221,7 @@ func TestChineseTimeAndNumberEquivalence(t *testing.T) {
 		{"other lesson time", "大约十一点睡觉。", "大约11点睡觉。", AssessmentEquivalent},
 		{"half hour", "八点半去学校。", "8点半去学校。", AssessmentEquivalent},
 		{"measured amount", "这件衬衫是两千五百日元。", "这件衬衫是2500日元。", AssessmentEquivalent},
-		{"different time", "每天早上七点起床。", "每天早上，8点起床。", AssessmentUnrecognized},
+		{"different time", "每天早上七点起床。", "每天早上，8点起床。", AssessmentMeaningChanged},
 		{"changed day period", "每天早上七点起床。", "每天晚上，7点起床。", AssessmentUnrecognized},
 		{"omitted frequency", "每天早上七点起床。", "早上，7点起床。", AssessmentUnrecognized},
 		{"changed negation", "每天早上七点起床。", "每天早上，7点不起床。", AssessmentUnrecognized},

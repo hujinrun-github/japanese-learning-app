@@ -5,6 +5,7 @@ import { useDailyPracticeProgress } from '@/hooks/useDailyPracticeProgress'
 import { Fragment, useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { Link, useNavigate, useOutlet, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '@/api/client'
+import { translationAssessmentDetailKeys } from '@/util/translationAssessment'
 import { Spinner } from '@/components/ui/Spinner'
 import { Badge } from '@/components/ui/Badge'
 import type { TranslationSentence, TranslationRecord } from '@/types/api'
@@ -233,7 +234,7 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
         <div className={styles.result}>
           <div className={styles.assessment} data-result={assessmentResult} role="status">
             <p className={styles.assessmentTitle}>{t(`translation.assessment.${assessmentResult}.title`)}</p>
-            <p className={styles.assessmentDetail}>{t(`translation.assessment.${assessmentResult}.detail`)}</p>
+            <p className={styles.assessmentDetail}>{t(translationAssessmentDetailKeys(assessment))}</p>
             {assessmentResult === 'meaning_changed' && (
               <Link className={styles.mistakeLink} to="/mistakes">{t('translation.savedToMistakes')}</Link>
             )}

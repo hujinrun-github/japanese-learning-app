@@ -175,6 +175,12 @@ const en = {
     emptyForLevels: 'No unpracticed translation questions at {{levels}}.',
     noReference: 'This question has no reference translation yet.',
     assessment: {
+      issue: {
+        polarity: 'The translation reverses an affirmation or negation. Check the wording for negation.',
+        participant: 'The translation changes who is involved. Check the person in the original.',
+        activity: 'The hobby differs from the original. Check the action and its object.',
+        time: 'The wake-up time differs from the original. Check the hour and minutes.',
+      },
       reference_match: { title: 'Correct', detail: 'Your translation matches the reference.' },
       equivalent: { title: 'Correct · Equivalent wording', detail: 'Your wording differs from the reference and preserves its meaning.' },
       meaning_changed: { title: 'Meaning changed', detail: 'Your translation changes who is involved or reverses an affirmation or negation. Check the reference translation.' },

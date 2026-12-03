@@ -175,6 +175,12 @@ const zh = {
     emptyForLevels: '{{levels}} 暂无未练习的翻译题。',
     noReference: '这道题暂无参考译文。',
     assessment: {
+      issue: {
+        polarity: '译文中的肯定或否定与原文相反。请核对否定词。',
+        participant: '译文中的人物与原文不同。请核对是谁。',
+        activity: '译文中的爱好活动和原文不同。请核对动作和对象。',
+        time: '译文中的起床时间和原文不同。请核对几点几分。',
+      },
       reference_match: { title: '译文正确', detail: '你的译文与参考译文一致。' },
       equivalent: { title: '译文正确 · 同义表达', detail: '你的措辞与参考译文不同，意思一致。' },
       meaning_changed: { title: '意思有变化', detail: '译文中的人物、肯定或否定等信息与原句有出入，请核对参考译文。' },

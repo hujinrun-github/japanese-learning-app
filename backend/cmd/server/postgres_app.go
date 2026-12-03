@@ -180,7 +180,10 @@ func buildPostgresServerMux(ctx context.Context, cfg *config.Config, staticDir, 
 	wordH.RegisterRoutes(protectedMux)
 	grammarH.RegisterRoutes(protectedMux)
 	lessonH.RegisterRoutes(protectedMux)
-	lesson.RegisterTranslationRoutes(protectedMux, pgdata.NewLessonStore(db))
+	if err := lesson.RegisterTranslationRoutes(protectedMux, pgdata.NewLessonStore(db)); err != nil {
+		cleanup()
+		return nil, nil, fmt.Errorf("register lesson translation routes: %w", err)
+	}
 	listeningH.RegisterRoutes(protectedMux)
 	lesson.RegisterCatalogRoute(protectedMux, data.NewLessonCatalog(db))
 	lesson.NewAnnotationHandler(db, lessonSvc, runtime.Admin.Words, runtime.Admin.Grammar).RegisterRoutes(protectedMux)

@@ -24,11 +24,14 @@ type AssessmentIssue string
 const (
 	AssessmentIssuePolarity    AssessmentIssue = "polarity"
 	AssessmentIssueParticipant AssessmentIssue = "participant"
+	AssessmentIssueActivity    AssessmentIssue = "activity"
+	AssessmentIssueTime        AssessmentIssue = "time"
 )
 
 // AssessTranslation compares an answer with its reference using local rules.
 // The source provides context for ambiguous expressions and participants.
-func AssessTranslation(direction, source, reference, answer string) TranslationAssessment {
+// Accepted answers are reviewed alternatives for the current prompt and reference.
+func AssessTranslation(direction, source, reference, answer string, acceptedAnswers ...string) TranslationAssessment {
 	expected := normalizeTranslation(reference)
 	if expected == "" {
 		return TranslationAssessment{Result: AssessmentNoReference}
@@ -36,6 +39,11 @@ func AssessTranslation(direction, source, reference, answer string) TranslationA
 	submitted := normalizeTranslation(answer)
 	if submitted == expected {
 		return TranslationAssessment{Result: AssessmentReferenceMatch}
+	}
+	for _, accepted := range acceptedAnswers {
+		if submitted != "" && submitted == normalizeTranslation(accepted) {
+			return TranslationAssessment{Result: AssessmentEquivalent}
+		}
 	}
 
 	prompt := normalizeTranslation(source)
@@ -50,6 +58,14 @@ func AssessTranslation(direction, source, reference, answer string) TranslationA
 	}
 	if changedParticipant(direction, prompt, expectedMeaning, submittedMeaning) {
 		return TranslationAssessment{Result: AssessmentMeaningChanged, Issue: AssessmentIssueParticipant}
+	}
+	if Direction(direction) == DirectionJP2CN {
+		if result := assessChineseHobby(prompt, expectedMeaning, submittedMeaning); result.Result != "" {
+			return result
+		}
+		if result := assessChineseWakeUpTime(prompt, expectedMeaning, submittedMeaning); result.Result != "" {
+			return result
+		}
 	}
 	return TranslationAssessment{Result: AssessmentUnrecognized}
 }
