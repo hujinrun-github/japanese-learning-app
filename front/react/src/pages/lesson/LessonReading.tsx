@@ -35,7 +35,7 @@ interface LessonReadingProps {
   sentenceAnchor?: string | null
 }
 
-type ReadingMode = 'vertical' | 'parallel' | 'translation'
+type ReadingMode = 'original' | 'parallel' | 'translation'
 
 function highlightSokuon(text: string) {
   const parts = text.split(/([っッｯ])/u)
@@ -83,7 +83,7 @@ export function LessonReading({ lessonId, sentences, sentenceAnchor = null }: Le
   const annotationsId = useId()
   const body = useRef<HTMLDivElement>(null)
   const lastSelection = useRef<LessonSelection | null>(null)
-  const [mode, setMode] = useState<ReadingMode>(sentenceAnchor ? 'parallel' : 'vertical')
+  const [mode, setMode] = useState<ReadingMode>(sentenceAnchor ? 'parallel' : 'original')
   const [practiceOpened, setPracticeOpened] = useState(false)
   const [showReadings, setShowReadings] = useState(true)
   const [tapMode, setTapMode] = useState(prefersCoarsePointer)
@@ -111,10 +111,7 @@ export function LessonReading({ lessonId, sentences, sentenceAnchor = null }: Le
     chars.slice(item.start, item.end).join('') === item.quote), [annotations, chars])
   const selectedSentence = selection ? findSelectedSentence(indexed, selection) : undefined
   const canAnnotate = loadState === 'loaded' && indexed.length > 0
-  const hints = [
-    !parallel ? t('lesson.reading.direction') : '',
-    tapMode ? t('lesson.reading.tapHint') : canAnnotate ? t('lesson.annotations.hint') : '',
-  ].filter(Boolean).join(' ')
+  const hint = tapMode ? t('lesson.reading.tapHint') : canAnnotate ? t('lesson.annotations.hint') : ''
 
   useEffect(() => {
     if (indexed.length === 0) return
@@ -133,7 +130,7 @@ export function LessonReading({ lessonId, sentences, sentenceAnchor = null }: Le
     return () => controller.abort()
   }, [lessonId, indexed.length, retry])
 
-  // Tap selection owns the selection on touch devices; dragging handles is unreliable in vertical text.
+  // Tap mode manages its own selection.
   useEffect(() => {
     if (!indexed.length || draft || tapMode || practicing) return
     function updateSelection() {
@@ -230,8 +227,8 @@ export function LessonReading({ lessonId, sentences, sentenceAnchor = null }: Le
     <section className={tapMode ? `${styles.reader} ${styles.tapActive}` : styles.reader} data-tap-mode={tapMode ? 'on' : 'off'} aria-label={t('lesson.reading.label')}>
       <div className={styles.toolbar}>
         <div className={styles.modes} role="group" aria-label={t('lesson.reading.layout')}>
-          <button type="button" aria-pressed={mode === 'vertical'} aria-controls={bodyId} onClick={() => switchLayout('vertical')}>
-            {t('lesson.reading.vertical')}
+          <button type="button" aria-pressed={mode === 'original'} aria-controls={bodyId} onClick={() => switchLayout('original')}>
+            {t('lesson.reading.original')}
           </button>
           <button type="button" aria-pressed={parallel} aria-controls={bodyId} onClick={() => switchLayout('parallel')}>
             {t('lesson.reading.parallel')}
@@ -279,7 +276,7 @@ export function LessonReading({ lessonId, sentences, sentenceAnchor = null }: Le
           }}>{t('lesson.annotations.retry')}</button>
         </p>
       )}
-      {!practicing && hints && <p id={hintId} className={styles.hint}>{hints}</p>}
+      {!practicing && hint && <p id={hintId} className={styles.hint}>{hint}</p>}
 
       {!practicing && (parallel ? (
         <div ref={body} id={bodyId} className={styles.parallel} tabIndex={-1} onClick={handleBodyClick}>
@@ -304,9 +301,9 @@ export function LessonReading({ lessonId, sentences, sentenceAnchor = null }: Le
           ))}
         </div>
       ) : (
-        <div ref={body} id={bodyId} className={styles.paper} role="region" aria-label={t('lesson.reading.original')} aria-describedby={hintId} tabIndex={0} lang="ja" onClick={handleBodyClick}>
+        <div ref={body} id={bodyId} className={styles.paper} role="region" aria-label={t('lesson.reading.original')} aria-describedby={hint ? hintId : undefined} lang="ja" onClick={handleBodyClick}>
           {paragraphs.map((paragraph, paragraphIndex) => (
-            <p key={paragraphIndex} className={styles.verticalText} data-lesson-paragraph={paragraphIndex}>
+            <p key={paragraphIndex} className={styles.paragraph} data-lesson-paragraph={paragraphIndex}>
               <JapaneseText tokens={paragraph.tokens} showReadings={showReadings} annotations={activeAnnotations} selection={selection} />
             </p>
           ))}
