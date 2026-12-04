@@ -17,6 +17,7 @@ import { ListeningSentenceDictation } from './ListeningSentenceDictation'
 import styles from './ListeningPage.module.css'
 
 type Exercise = ReturnType<typeof restoreExercise>
+type SentenceRange = { index: number; start: number; end: number; slow: boolean }
 const stages: ListeningStage[] = ['blind', 'intensive', 'retest', 'completed']
 
 export function ListeningTrainingPage() {
@@ -43,7 +44,7 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
   const mediaRef = useRef<HTMLAudioElement>(null)
   const positionRef = useRef(0)
   const lastSavedPosition = useRef(0)
-  const rangeRef = useRef<{ start: number; end: number } | null>(null)
+  const rangeRef = useRef<SentenceRange | null>(null)
   const loopRef = useRef(false)
   const saveChain = useRef<Promise<unknown>>(Promise.resolve())
   const saveVersion = useRef(0)
@@ -61,6 +62,7 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
   const [showChinese, setShowChinese] = useState(false)
   const [rate, setRate] = useState(1)
   const [looping, setLooping] = useState(false)
+  const [sentencePlayback, setSentencePlayback] = useState<{ index: number; slow: boolean; paused: boolean } | null>(null)
   const stage = review?.stage ?? exercise.stage
   const reviewingAnswers = session?.attempts.some((attempt) => attempt.phase === (stage === 'completed' ? 'retest' : stage))
   const { result: linkLookup } = useLookup<ListeningKnowledgeLinks>(
@@ -139,8 +141,13 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
     return task
   }
 
-  function stopSentenceLoop() {
+  function clearSentenceRange() {
     rangeRef.current = null
+    setSentencePlayback(null)
+  }
+
+  function stopSentenceLoop() {
+    clearSentenceRange()
     loopRef.current = false
     setLooping(false)
   }
@@ -266,6 +273,39 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
     }
   }
 
+  function syncSentencePlayback(media: HTMLAudioElement) {
+    const range = rangeRef.current
+    if (range) setSentencePlayback({ index: range.index, slow: range.slow, paused: media.paused })
+  }
+
+  function startSentencePlayback(media: HTMLAudioElement, range: SentenceRange) {
+    const playback = media.play()
+    syncSentencePlayback(media)
+    void playback.catch((error: unknown) => {
+      if (mediaRef.current === media && rangeRef.current === range && media.paused && shouldReportPlaybackError(error)) {
+        clearSentenceRange()
+        setMediaError('音频播放失败，请重试或检查音频资源')
+      }
+    })
+  }
+
+  function toggleSentencePlayback(index: number, slow = false) {
+    const media = mediaRef.current
+    if (!media || mutatingRef.current) return
+    const range = rangeRef.current
+    if (!range || range.index !== index || media.ended || media.currentTime >= range.end) {
+      playSentence(index, slow)
+      return
+    }
+    if (range.slow === slow && !media.paused) {
+      media.pause()
+      return
+    }
+    range.slow = slow
+    if (slow) media.playbackRate = 0.75
+    startSentencePlayback(media, range)
+  }
+
   function playSentence(index: number, slow = false) {
     if (mutatingRef.current) return
     const sentence = session?.lesson.sentences.find((item) => item.index === index)
@@ -279,20 +319,24 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
       positionRef.current = bounds.start * 1000
       void persist().catch(() => undefined)
     }
-    rangeRef.current = bounds
-    media.currentTime = bounds.start
+    const range = { ...bounds, index, slow }
+    rangeRef.current = range
+    media.currentTime = range.start
     media.playbackRate = slow ? 0.75 : rate
-    if (slow) setRate(0.75)
-    void media.play().catch((error: unknown) => { if (shouldReportPlaybackError(error)) setMediaError('音频播放失败，请重试或检查音频资源') })
+    startSentencePlayback(media, range)
   }
 
   function onTimeUpdate() {
     const media = mediaRef.current
     if (!media || mutatingRef.current) return
     const range = rangeRef.current
-    if (range && media.currentTime >= range.end) {
+    if (range && !media.paused && media.currentTime >= range.end) {
       if (loopRef.current) media.currentTime = range.start
-      else { media.pause(); media.currentTime = range.end; rangeRef.current = null }
+      else {
+        clearSentenceRange()
+        media.pause()
+        media.currentTime = range.end
+      }
     }
     if (review) return
     positionRef.current = media.currentTime * 1000
@@ -379,10 +423,28 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
           media.playbackRate = rate
         }}
         onTimeUpdate={onTimeUpdate}
-        onPause={() => {
-          if (!review && !mutatingRef.current) void persist().catch(() => undefined)
+        onPlay={({ currentTarget }) => syncSentencePlayback(currentTarget)}
+        onPause={({ currentTarget: media }) => {
+          syncSentencePlayback(media)
+          if (!review && !mutatingRef.current && media.paused) {
+            positionRef.current = lastSavedPosition.current = media.currentTime * 1000
+            void persist().catch(() => undefined)
+          }
+        }}
+        onEnded={({ currentTarget: media }) => {
+          const range = rangeRef.current
+          if (range && loopRef.current) {
+            media.currentTime = range.start
+            startSentencePlayback(media, range)
+          } else {
+            clearSentenceRange()
+          }
         }}
         onSeeked={({ currentTarget: media }) => {
+          const range = rangeRef.current
+          if (range && (media.currentTime < range.start - 0.01 || media.currentTime > range.end + 0.01)) {
+            stopSentenceLoop()
+          }
           if (review || mutatingRef.current) return
           positionRef.current = media.currentTime * 1000
           void persist().catch(() => undefined)
@@ -397,7 +459,10 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
             void persist(next).catch(() => undefined)
           }
         }}
-        onError={() => setMediaError('音频无法加载，请重试；若持续失败，请通过教材勘误反馈。')} /> : <p className={styles.error}>这篇教材暂无可用音频，暂时无法训练。</p>}
+        onError={() => {
+          stopSentenceLoop()
+          setMediaError('音频无法加载，请重试；若持续失败，请通过教材勘误反馈。')
+        }} /> : <p className={styles.error}>这篇教材暂无可用音频，暂时无法训练。</p>}
       {mediaError && <div className={styles.error} role="alert"><p>{mediaError}</p><button className={styles.secondaryButton} type="button" onClick={() => { setMediaError(''); mediaRef.current?.load() }}>重试音频</button></div>}
       {intensive && <div className={styles.playerTools}>
         <label>播放速度 <select aria-label="播放速度" value={rate} onChange={(event) => { const next = Number(event.target.value); setRate(next); if (mediaRef.current) mediaRef.current.playbackRate = next }}>{[0.75, 1, 1.25].map((value) => <option key={value} value={value}>{value}×</option>)}</select></label>
@@ -424,6 +489,7 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
       <div className={styles.sentences}>{lesson.sentences.map((sentence) => {
         const bounds = sentenceBounds(sentence)
         const selected = sentence.index === sentenceIndex
+        const playback = sentencePlayback?.index === sentence.index ? sentencePlayback : null
         const japanese = sentence.tokens.map((token) => token.surface).join('')
         return <article key={sentence.index} id={`listening-sentence-${sentence.index}`} tabIndex={-1} className={selected ? styles.activeSentence : styles.sentence}>
           <div className={styles.sentenceHeader}><strong>第 {sentence.index + 1} 句</strong><FavoriteButton target={{ kind: 'listening_sentence', key: `${materialID}:${sentence.index}` }} /></div>
@@ -431,8 +497,12 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
           {showChinese && <p className={styles.translation}>{sentence.chinese || '暂无中文译文'}</p>}
           {showJapanese && <PracticeKnowledgeLinks links={knowledge?.sentences?.[sentence.index]} />}
           <ListeningSentenceDictation key={session.progress.cycle} sentence={sentence} reference={japanese} hasMedia={!!mediaURL}>
-            <button type="button" disabled={!bounds || !mediaURL} onClick={() => playSentence(sentence.index)}>▶️ 播放这句</button>
-            <button type="button" disabled={!bounds || !mediaURL} onClick={() => playSentence(sentence.index, true)}>🐢 0.75× 慢听</button>
+            <button type="button" disabled={!bounds || !mediaURL} onClick={() => toggleSentencePlayback(sentence.index)}>
+              {playback && !playback.slow ? playback.paused ? '▶️ 继续播放' : '⏸️ 暂停这句' : '▶️ 播放这句'}
+            </button>
+            <button type="button" disabled={!bounds || !mediaURL} onClick={() => toggleSentencePlayback(sentence.index, true)}>
+              {playback?.slow ? playback.paused ? '🐢 继续慢听' : '⏸️ 暂停慢听' : '🐢 0.75× 慢听'}
+            </button>
             {showJapanese && japanese.trim() && <DictionaryButton text={japanese} />}
             {!bounds && <small>时间轴待补充，可使用整段音频</small>}
           </ListeningSentenceDictation>
