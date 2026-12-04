@@ -32,7 +32,7 @@ const sentences: Sentence[] = [
 
 describe('LessonReading', () => {
   it.each([
-    { name: 'a lesson with text', sentences, expected: '竖排阅读' },
+    { name: 'a lesson with text', sentences, expected: '日语原文' },
     { name: 'a lesson without text', sentences: [], expected: '暂无课文正文' },
   ])('renders $name', ({ sentences, expected }) => {
     const html = renderToStaticMarkup(
@@ -44,29 +44,30 @@ describe('LessonReading', () => {
     expect(html).toContain(expected)
     if (sentences.length > 0) {
       expect(html).toMatch(/<p[^>]*><ruby>.*朝.*<rt>あさ<\/rt><\/ruby>.*です。.*<ruby>.*散歩.*<rt>さんぽ<\/rt><\/ruby>.*します。.*<\/p>/)
-      expect(html).toMatch(/aria-pressed="true"[^>]*>竖排阅读<\/button>/)
+      expect(html).toMatch(/aria-pressed="true"[^>]*>日语原文<\/button>/)
       expect(html).not.toContain('早上了。')
       expect(html).toContain('点选模式')
       expect(html).toContain('查词和语法')
       expect(html).toMatch(/data-lesson-end="\d+"/)
       expect(html).toContain('data-tap-mode="off"')
-      expect(html).toContain('从右侧第一列开始，自上往下读。')
+      expect(html).not.toContain('横向滚动')
+      expect(html).not.toContain('aria-describedby')
       expect(html).not.toContain('轻点文字选中')
     }
   })
 
-  it('keeps legacy unmarked lessons as one vertical paragraph', () => {
+  it('keeps legacy unmarked lessons as one paragraph', () => {
     expect(renderLesson().match(/data-lesson-paragraph="\d+"/g)).toHaveLength(1)
   })
 
-  it('offers translation practice without revealing Chinese answers in vertical mode', () => {
+  it('offers translation practice without revealing Chinese answers in the original layout', () => {
     const html = renderLesson()
     expect(html).toMatch(/aria-pressed="false"[^>]*>翻译练习<\/button>/)
     expect(html).not.toContain('早上了。')
   })
 
   it.each([
-    { layout: 'vertical', anchor: null },
+    { layout: 'original', anchor: null },
     { layout: 'parallel', anchor: 'sentence-0' },
   ])('marks small tsu in body text and ruby in $layout reading', ({ anchor }) => {
     const lesson: Sentence[] = [{
@@ -119,7 +120,8 @@ describe('LessonReading', () => {
     const html = renderLesson()
 
     expect(html).toContain('data-tap-mode="on"')
-    expect(html).toContain('轻点文字选中')
-    expect(html).toContain('从右侧第一列开始，自上往下读。')
+    const hintId = html.match(/aria-describedby="([^"]+)"/)?.[1]
+    expect(hintId).toBeDefined()
+    expect(html).toMatch(new RegExp(`id="${hintId}"[^>]*>轻点文字选中`))
   })
 })

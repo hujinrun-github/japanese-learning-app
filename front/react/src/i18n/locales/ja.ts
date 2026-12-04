@@ -694,10 +694,8 @@ const ja = {
     reading: {
       label: '本文',
       layout: '表示形式',
-      vertical: '縦書き',
       parallel: '日中対訳',
       furigana: 'ふりがなを表示',
-      direction: '右端の行から上から下へ読みます。続きは横にスクロールしてください。',
       original: '日本語の原文',
       empty: '本文がありません',
       shadowing: 'シャドーイングを始める',

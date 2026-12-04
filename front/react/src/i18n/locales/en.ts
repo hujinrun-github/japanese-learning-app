@@ -695,10 +695,8 @@ const en = {
     reading: {
       label: 'Lesson text',
       layout: 'Reading layout',
-      vertical: 'Vertical text',
       parallel: 'With translation',
       furigana: 'Show furigana',
-      direction: 'Start at the top of the rightmost column. Scroll sideways to read on.',
       original: 'Japanese text',
       empty: 'No lesson text is available',
       shadowing: 'Start shadowing',

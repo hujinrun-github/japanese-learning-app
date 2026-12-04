@@ -73,24 +73,23 @@
 }
 
 .paper {
-  width: 100%;
-  height: clamp(360px, 57svh, 600px);
   padding: clamp(1rem, 3vw, 2rem);
-  overflow: auto;
-  overscroll-behavior-x: contain;
-  writing-mode: vertical-rl;
   font-family: var(--reading-serif);
   font-size: clamp(1.25rem, 2.4vw, 1.625rem);
-  line-height: 2.45;
-  letter-spacing: 0.045em;
+  line-height: 2.2;
+  letter-spacing: 0.03em;
   line-break: strict;
   ruby-position: over;
 }
 
-.verticalText {
+.paragraph {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   text-indent: 1em;
+}
+
+.paragraph + .paragraph {
+  margin-block-start: 0.75em;
 }
 
 .reader rt {
@@ -134,9 +133,7 @@
   outline-offset: 2px;
 }
 
-/* Article paragraphs: vertical mode already starts a fresh column per <p>.
-   Parallel mode keeps the sentence-by-sentence translation alignment and only
-   marks the paragraph boundary with a heavier rule. */
+/* Distinguish paragraph boundaries from sentence dividers in parallel mode. */
 .paragraphGroup + .paragraphGroup {
   border-top: 2px solid var(--reading-border);
 }
@@ -150,14 +147,6 @@
 .empty {
   padding-block: var(--space-8);
   color: var(--color-text-secondary);
-}
-
-@media (max-width: 640px) {
-  .paper {
-    /* More characters per column means fewer scrolls while picking a range. */
-    height: clamp(340px, 60svh, 520px);
-    line-height: 2.5;
-  }
 }
 
 .reader rt {

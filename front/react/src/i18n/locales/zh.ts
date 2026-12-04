@@ -694,10 +694,8 @@ const zh = {
     reading: {
       label: '课文正文',
       layout: '阅读方式',
-      vertical: '竖排阅读',
       parallel: '中日对照',
       furigana: '显示假名',
-      direction: '从右侧第一列开始，自上往下读。横向滚动查看后续内容。',
       original: '日语原文',
       empty: '暂无课文正文',
       shadowing: '开始影子跟读',
