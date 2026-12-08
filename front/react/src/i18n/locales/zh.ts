@@ -386,7 +386,17 @@ const zh = {
     },
     calendar: {
       title: '学习打卡日历',
-      note: '本日学习 {{count}} 项 · 保持节奏',
+      previous: '上一月',
+      next: '下一月',
+      current: '回到本月',
+      monthTotal: '本月打卡 {{count}} 天',
+      checked: '已打卡',
+      unchecked: '未打卡',
+      future: '未到日期',
+      today: '今天',
+      loading: '正在读取打卡记录…',
+      error: '打卡记录读取失败，请重试。',
+      retry: '重试',
     },
   },
   word: {
