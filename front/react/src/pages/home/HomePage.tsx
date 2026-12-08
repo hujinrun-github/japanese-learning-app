@@ -15,6 +15,7 @@ import { useTodayStudyPlan } from '@/components/studyplan/useTodayStudyPlan'
 import type { DailyPlan, JLPTLevel, ModuleStat, UserStats } from '@/types/api'
 import { getDailyProgress, getMasteryProgress, hasDailyGoal, percent } from './progress'
 import { DailyPlanCard } from './DailyPlanCard'
+import { CheckInCalendar } from './CheckInCalendar'
 import { homeStudyPresentation } from './studyPresentation'
 import { REVIEW_ITEMS } from './reviewQueue'
 import { loadWeakGrammarRecommendation, loadWeakWordRecommendation, type WeakGrammarRecommendation, type WeakWordRecommendation } from './weakness'
@@ -332,21 +333,7 @@ export function HomePage() {
             </div>
           </section>
 
-          <section className={styles.sideCard}>
-            <div className={styles.sideHeader}>
-              <h2>{t('home.calendar.title')}</h2>
-              <span>{t('home.streakDays', { count: stats.streak_days })}</span>
-            </div>
-            <div className={styles.calendarGrid} aria-label={t('home.calendar.title')}>
-              {['一', '二', '三', '四', '五', '六', '日'].map(day => <span key={day}>{day}</span>)}
-              {Array.from({ length: 7 }).map((_, index) => (
-                <strong key={index} className={index < Math.min(7, stats.streak_days) ? styles.checkedDay : ''}>
-                  {index < Math.min(7, stats.streak_days) ? '✓' : '·'}
-                </strong>
-              ))}
-            </div>
-            <p className={styles.calendarNote}>{t('home.calendar.note', { count: totalCompleted })}</p>
-          </section>
+          <CheckInCalendar refreshKey={scheduled.plan} />
         </aside>
       </section>
     </div>

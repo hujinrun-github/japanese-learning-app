@@ -386,7 +386,17 @@ const en = {
     },
     calendar: {
       title: 'Study Calendar',
-      note: '{{count}} items studied today · keep the rhythm',
+      previous: 'Previous month',
+      next: 'Next month',
+      current: 'This month',
+      monthTotal: '{{count}} days checked in this month',
+      checked: 'Checked in',
+      unchecked: 'No check-in',
+      future: 'Upcoming',
+      today: 'Today',
+      loading: 'Loading check-ins…',
+      error: 'Could not load check-ins. Please try again.',
+      retry: 'Retry',
     },
   },
   word: {

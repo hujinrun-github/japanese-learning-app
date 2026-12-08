@@ -386,7 +386,17 @@ const ja = {
     },
     calendar: {
       title: '学習カレンダー',
-      note: '本日 {{count}} 項目学習 · リズムを保ちましょう',
+      previous: '前の月',
+      next: '次の月',
+      current: '今月に戻る',
+      monthTotal: '今月の学習日数：{{count}} 日',
+      checked: '学習済み',
+      unchecked: '未学習',
+      future: 'これから',
+      today: '今日',
+      loading: '学習記録を読み込み中…',
+      error: '学習記録を読み込めませんでした。再試行してください。',
+      retry: '再試行',
     },
   },
   word: {

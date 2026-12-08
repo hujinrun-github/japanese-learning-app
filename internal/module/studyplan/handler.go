@@ -34,6 +34,7 @@ func (h *Handler) SetWordReviewTimezone(location *time.Location) {
 func (h *Handler) RegisterRoutes(protected, public *http.ServeMux) {
 	protected.HandleFunc("GET /api/v1/study-plan", h.get)
 	protected.HandleFunc("GET /api/v1/study-plan/today", h.today)
+	protected.HandleFunc("GET /api/v1/study-plan/check-ins", h.checkIns)
 	protected.HandleFunc("PUT /api/v1/study-plan/tasks/{slotID}/{taskID}", h.completeTask)
 	protected.HandleFunc("PUT /api/v1/study-plan", h.save)
 	protected.HandleFunc("DELETE /api/v1/study-plan", h.remove)
