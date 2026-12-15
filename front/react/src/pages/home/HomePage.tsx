@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/contexts/AuthContext'
@@ -10,9 +10,13 @@ import { getMistakes } from '@/api/mistakes'
 import { Badge } from '@/components/ui/Badge'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { Spinner } from '@/components/ui/Spinner'
+import { useDailyReading } from '@/components/studyplan/dailyReading'
+import { ReviewSummary } from '@/components/studyplan/ReviewSummary'
+import { dailyItemPath, findPracticeTask, practiceTaskLink } from '@/pages/studyplan/practiceTask'
+import { TodayAction } from './TodayAction'
 import { TodayStudyCard } from '@/components/studyplan/TodayStudyCard'
 import { useTodayStudyPlan } from '@/components/studyplan/useTodayStudyPlan'
-import type { DailyPlan, JLPTLevel, ModuleStat, UserStats } from '@/types/api'
+import type { DailyPlan, ModuleStat, Note, UserStats } from '@/types/api'
 import { getDailyProgress, getMasteryProgress, hasDailyGoal, percent } from './progress'
 import { DailyPlanCard } from './DailyPlanCard'
 import { CheckInCalendar } from './CheckInCalendar'
@@ -33,6 +37,8 @@ const MODULE_CONFIG = [
   { key: 'note', labelKey: 'home.modules.notes', descKey: 'home.moduleDesc.notes', icon: '📝', to: '/notes', tone: 'blue' },
 ] as const
 
+const MASTERY_MODULES = MODULE_CONFIG.filter(mod => ['word', 'grammar', 'speaking', 'writing'].includes(mod.key))
+
 const EMPTY_STATS: UserStats = {
   streak_days: 0,
   modules: {},
@@ -46,15 +52,8 @@ const EMPTY_MODULE_STAT: ModuleStat = {
   daily_goal: 0,
 }
 
-const VALID_JLPT_LEVELS: JLPTLevel[] = ['N5', 'N4', 'N3', 'N2', 'N1']
-
 function getModuleStat(stats: UserStats, key: string): ModuleStat {
   return stats.modules[key] ?? EMPTY_MODULE_STAT
-}
-
-function primaryJLPTLevel(levels: string[] | undefined): JLPTLevel {
-  const level = levels?.find(item => VALID_JLPT_LEVELS.includes(item as JLPTLevel))
-  return (level ?? 'N5') as JLPTLevel
 }
 
 export function HomePage() {
@@ -63,26 +62,40 @@ export function HomePage() {
   useSourceAnchor(hash === `#${READING_DRILL_ID}` ? READING_DRILL_ID : null, true)
   const { t } = useTranslation()
   const scheduled = useTodayStudyPlan()
-  const studyView = homeStudyPresentation(scheduled.plan, scheduled.loading, scheduled.error)
-  const scheduledTasks = scheduled.plan?.slots.flatMap(slot => slot.tasks) ?? []
-  const scheduledPercent = scheduledTasks.length ? scheduledTasks.filter(task => task.completed).length * 100 / scheduledTasks.length : 0
+  const studyView = homeStudyPresentation(scheduled.plan, scheduled.loading, scheduled.error, t)
+  const reading = useDailyReading()
   const [stats, setStats] = useState<UserStats>(EMPTY_STATS)
   const [plan, setPlan] = useState<DailyPlan | null>(null)
+  const [showAnalysis, setShowAnalysis] = useState(false)
+  const readingDrill = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (showAnalysis) readingDrill.current?.scrollIntoView({ block: 'nearest' })
+  }, [showAnalysis])
+  const [dueNotes, setDueNotes] = useState<number | null>(null)
   const [mistakeCount, setMistakeCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [weakGrammar, setWeakGrammar] = useState<WeakGrammarRecommendation | null>(null)
   const [weakGrammarStatus, setWeakGrammarStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [weakWord, setWeakWord] = useState<WeakWordRecommendation | null>(null)
   const [weakWordStatus, setWeakWordStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-  const jlptLevel = primaryJLPTLevel(user?.jlpt_levels)
-  const primaryStats = ['word', 'grammar', 'speaking', 'writing'].map(key => getModuleStat(stats, key))
-  const totalGoal = primaryStats.reduce((sum, item) => sum + item.daily_goal, 0)
-  const totalCompleted = primaryStats.reduce((sum, item) => sum + item.today_completed, 0)
+  const jlptLevel = reading.level
+  const primaryStats = MASTERY_MODULES.map(mod => getModuleStat(stats, mod.key))
+  const totalGoal = plan?.total_goal ?? primaryStats.reduce((sum, item) => sum + item.daily_goal, 0)
+  const totalCompleted = plan?.total_completed ?? primaryStats.reduce((sum, item) => sum + item.today_completed, 0)
   const totalMastered = primaryStats.reduce((sum, item) => sum + item.mastered_count, 0)
   const totalKnown = primaryStats.reduce((sum, item) => sum + item.total_count, 0)
-  const todayPercent = percent(totalCompleted, totalGoal)
-  const jlptPercent = percent(totalMastered, totalKnown)
+  const masteryPercent = percent(totalMastered, totalKnown)
   const wordStat = getModuleStat(stats, 'word')
+  const wordTask = studyView.mode === 'study_day'
+    ? findPracticeTask(scheduled.plan, 'word_review', 'all', new URLSearchParams()) : undefined
+  const allWords = wordTask?.progress.level === 'all' ? wordTask : undefined
+  const dailyWord = plan?.items.find(item => item.key === 'word')
+  const wordPath = allWords ? practiceTaskLink(allWords.task, allWords.slotID)
+    : dailyWord ? dailyItemPath(dailyWord) : MODULE_CONFIG[0].to
+  const readLabel = reading.status === 'loading' ? t('home.reading.loading', { level: jlptLevel })
+    : reading.status === 'error' ? t('home.reading.error')
+    : reading.total ? t('home.reading.read', { level: jlptLevel, read: reading.read, total: reading.total })
+    : t('home.reading.empty', { level: jlptLevel })
 
   useEffect(() => {
     let cancelled = false
@@ -95,8 +108,12 @@ export function HomePage() {
         setStats(s ?? EMPTY_STATS)
         setPlan(p ?? null)
       })
-      .catch(() => {})
+      .catch(error => console.error('[home] failed to load dashboard', error))
       .finally(() => { if (!cancelled) setLoading(false) })
+
+    apiFetch<Note[]>('GET', '/api/v1/notes/review-queue')
+      .then(notes => { if (!cancelled) setDueNotes(notes?.length ?? 0) })
+      .catch(err => console.error('[home] failed to load due notes', err))
 
     // A failed mistake count must not hide the rest of the dashboard.
     getMistakes({ status: 'unmastered', page: 1, size: 1 })
@@ -155,21 +172,14 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className={styles.primaryAction}>
-              <div>
-                <h2>{studyView.heading ?? t('home.startReview')}</h2>
-                <p>{studyView.description ?? t('home.dueWords', { count: wordStat.due_count })}</p>
-                <div className={styles.heroProgress} aria-hidden="true">
-                  <span style={{ width: `${studyView.useLegacyGoals ? todayPercent : studyView.mode === 'study_day' ? scheduledPercent : 0}%` }} />
-                </div>
-              </div>
-              <Link to={studyView.useLegacyGoals ? MODULE_CONFIG[0].to : '/study-plan'} className={styles.primaryButton}>
-                {studyView.useLegacyGoals ? t('home.startNow') : '查看学习安排'} <span aria-hidden="true">→</span>
-              </Link>
-            </div>
+            <TodayAction scheduled={scheduled.plan} daily={plan} view={studyView} reading={reading} />
           </section>
 
-          {studyView.useLegacyGoals ? <DailyPlanCard plan={plan} loading={loading} /> : <TodayStudyCard plan={scheduled.plan} loading={scheduled.loading} error={scheduled.error} pendingTask={scheduled.pendingTask} onToggle={scheduled.toggle} onRetry={scheduled.reload} />}
+          {studyView.useLegacyGoals ? <DailyPlanCard plan={plan} loading={loading} /> : (
+            <TodayStudyCard reading={reading} primaryTask={studyView.primaryTask} plan={scheduled.plan}
+              loading={scheduled.loading} error={scheduled.error} pendingTask={scheduled.pendingTask}
+              onToggle={scheduled.toggle} onRetry={scheduled.reload} />
+          )}
 
           <section className={styles.section}>
             <div className={styles.sectionHeader}>
@@ -184,28 +194,30 @@ export function HomePage() {
               <div className={styles.moduleGrid}>
                 {MODULE_CONFIG.map(mod => {
                   const s = getModuleStat(stats, mod.key)
-                  const dailyProgress = getDailyProgress(s)
-                  const masteryProgress = getMasteryProgress(s)
-                  const progress = studyView.useLegacyGoals && hasDailyGoal(s) ? dailyProgress : masteryProgress
-                  const secondaryMeta = s.due_count > 0
-                    ? t('home.dueShort', { count: s.due_count })
-                    : s.total_count > 0
-                      ? `${masteryProgress}%`
-                      : ''
+                  const lesson = mod.key === 'lesson'
+                  const daily = studyView.useLegacyGoals && hasDailyGoal(s)
+                  const progress = lesson ? percent(reading.read, reading.total)
+                    : daily ? getDailyProgress(s) : getMasteryProgress(s)
+                  const label = lesson ? readLabel
+                    : daily ? t('home.todayProgress', { completed: s.today_completed, goal: s.daily_goal })
+                    : s.total_count ? t('home.mastered', { mastered: s.mastered_count, total: s.total_count })
+                    : mod.key === 'note' && dueNotes !== null ? t('home.reviewQueue.noteDetail', { count: dueNotes }) : t('home.noStats')
+                  const secondaryMeta = lesson ? '' : s.due_count > 0
+                    ? t('home.dueShort', { count: s.due_count }) : s.total_count ? `${progress}%` : ''
                   return (
-                    <Link key={mod.key} to={mod.to} className={`${styles.moduleCard} ${styles[mod.tone]}`}>
+                    <Link key={mod.key} to={lesson ? `/lesson?level=${jlptLevel}` : mod.key === 'word' ? wordPath : mod.to} className={`${styles.moduleCard} ${styles[mod.tone]}`}>
                       <span className={styles.moduleIcon}>{mod.icon}</span>
                       <div className={styles.moduleContent}>
                         <strong>{t(mod.labelKey)}</strong>
                         <span>{t(mod.descKey)}</span>
                       </div>
                       <div className={styles.moduleMeta}>
-                        <strong>{studyView.useLegacyGoals ? t('home.todayProgress', { completed: s.today_completed, goal: s.daily_goal }) : `已掌握 ${s.mastered_count} / ${s.total_count}`}</strong>
+                        <strong>{label}</strong>
                         {secondaryMeta ? <span>{secondaryMeta}</span> : null}
                       </div>
                       <div
                         className={styles.moduleProgress}
-                        aria-label={studyView.useLegacyGoals ? t('home.todayProgress', { completed: s.today_completed, goal: s.daily_goal }) : `已掌握 ${s.mastered_count} / ${s.total_count}`}
+                        aria-label={label}
                       >
                         <span style={{ width: `${progress}%` }} />
                       </div>
@@ -216,7 +228,7 @@ export function HomePage() {
             )}
           </section>
 
-          <section id={READING_DRILL_ID} tabIndex={-1} className={styles.practicePanel}>
+          <section ref={readingDrill} id={READING_DRILL_ID} tabIndex={-1} className={styles.practicePanel}>
             <div>
               <div className={styles.sectionHeader}>
                 <h2>{t('home.readingDrill')}</h2>
@@ -230,11 +242,19 @@ export function HomePage() {
                 <ruby>終えました<rt>おえました</rt></ruby>。
               </p>
               <p className={styles.translation}>{t('home.readingTranslation')}</p>
+              <div id="reading-analysis" className={styles.analysis} hidden={!showAnalysis}>
+                <p><strong lang="ja">おもしろくて</strong> {t('home.interesting')}</p>
+                <p><strong lang="ja">一日で</strong> {t('home.inOneDay')}</p>
+                <p><strong lang="ja">読み終えました</strong> {t('home.finishedReading')}</p>
+              </div>
             </div>
             <div className={styles.practiceActions}>
               <DictionaryButton text="この本はとてもおもしろくて、一日で全部読み終えました。" />
               <FavoriteButton target={{ kind: 'reading_sentence', key: READING_DRILL_ID }} />
-              <Link to="/lesson" className={styles.secondaryButton}>{t('home.showAnalysis')}</Link>
+              <button type="button" className={styles.secondaryButton} aria-expanded={showAnalysis}
+                aria-controls="reading-analysis" onClick={() => setShowAnalysis(value => !value)}>
+                {t(showAnalysis ? 'home.hideAnalysis' : 'home.showAnalysis')}
+              </button>
               <Link to="/notes/new" className={styles.secondaryButton}>{t('home.addToNotes')}</Link>
             </div>
           </section>
@@ -255,13 +275,17 @@ export function HomePage() {
             <div className={styles.queueList}>
               {REVIEW_ITEMS.map((item, index) => {
                 const s = getModuleStat(stats, item.key)
-                const count = item.countFrom === 'mistakes' ? mistakeCount : (s.due_count || s.today_completed || 0)
+                if (item.countFrom === 'notes' && !dueNotes) return null
+                const count = item.countFrom === 'mistakes' ? mistakeCount : item.countFrom === 'notes' ? dueNotes ?? 0 : s.due_count
                 return (
-                  <Link key={item.key} to={item.to} className={styles.queueItem}>
+                  <Link key={item.key} to={item.key === 'word' ? wordPath : item.to} className={styles.queueItem}>
                     <span className={`${styles.queueIcon} ${styles[`queueTone${index}`]}`}>{item.icon}</span>
                     <span>
                       <strong>{t(item.labelKey)}</strong>
-                      <small>{t(item.detailKey, { count })}</small>
+                      <small>{item.key === 'word' ? <ReviewSummary
+                        goal={allWords?.progress.target ?? wordStat.daily_goal}
+                        completed={allWords?.progress.completed ?? wordStat.today_completed}
+                        due={allWords?.progress.due_remaining ?? wordStat.due_count} /> : t(item.detailKey, { count })}</small>
                     </span>
                     <em>{t('home.start')}</em>
                   </Link>
@@ -272,16 +296,15 @@ export function HomePage() {
 
           <section className={styles.sideCard}>
             <div className={styles.sideHeader}>
-              <h2>{t('home.jlptProgress')}</h2>
-              <Badge level={jlptLevel} size="sm" />
+              <h2>{t('home.mastery')}</h2>
             </div>
             <div className={styles.progressSummary}>
-              <div className={styles.ring} style={{ '--jlpt-angle': `${jlptPercent * 3.6}deg` } as CSSProperties}>
-                <strong>{jlptPercent}%</strong>
+              <div className={styles.ring} style={{ '--jlpt-angle': `${masteryPercent * 3.6}deg` } as CSSProperties}>
+                <strong>{masteryPercent}%</strong>
                 <span>{t('home.totalProgress')}</span>
               </div>
               <div className={styles.progressRows}>
-                {MODULE_CONFIG.slice(0, 4).map(mod => {
+                {MASTERY_MODULES.map(mod => {
                   const s = getModuleStat(stats, mod.key)
                   const value = s.total_count > 0 ? percent(s.mastered_count, s.total_count) : 0
                   return (

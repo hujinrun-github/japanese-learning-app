@@ -1,4 +1,5 @@
-import type { StudyPracticeProgress, TodayStudyPlan, TodayStudyTask } from '@/api/studyplan'
+import type { DailyPlanItem } from '@/types/api'
+import type { StudyPracticeProgress, TodayStudyPlan, TodayStudySlot, TodayStudyTask } from '@/api/studyplan'
 
 export function practiceTaskProgress(task: TodayStudyTask): StudyPracticeProgress | undefined {
   if (task.progress) return task.progress
@@ -7,6 +8,26 @@ export function practiceTaskProgress(task: TodayStudyTask): StudyPracticeProgres
 
 export function isAutomaticPracticeCheckIn(task: TodayStudyTask) {
   return task.completion_reason === 'word_review_goal' || task.completion_reason === 'grammar_goal'
+}
+
+export function nextStudyTask(slots: TodayStudySlot[]) {
+  const pending = slots.flatMap(slot => slot.tasks
+    .filter(task => !task.completed)
+    .map(task => ({ slotID: slot.id, slotTitle: slot.title, task })))
+  return pending.find(({ task }) => (practiceTaskProgress(task)?.completed ?? 0) > 0) ?? pending[0]
+}
+
+export function reviewRound(goal: number, completed: number, due: number) {
+  // The review API accepts at most 200 cards per request.
+  return Math.max(0, Math.min(goal - completed, due, 200))
+}
+
+export function dailyItemPath(item: DailyPlanItem) {
+  const round = reviewRound(item.goal, item.completed, item.due_count)
+  if (item.key !== 'word' || !round) return item.path
+  const url = new URL(item.path, 'https://local.invalid')
+  url.searchParams.set('limit', String(round))
+  return url.pathname + url.search
 }
 
 export function practiceTaskLink(task: TodayStudyTask, slotID: string) {
@@ -20,6 +41,10 @@ export function practiceTaskLink(task: TodayStudyTask, slotID: string) {
   }
   params.set('plan_slot', slotID)
   params.set('plan_task', task.id)
+  if (progress?.kind === 'word_review' && !task.completed) {
+    const round = reviewRound(progress.target, progress.completed, progress.due_remaining)
+    if (round) params.set('limit', String(round))
+  }
   return `${url.pathname}${url.search}${url.hash}`
 }
 

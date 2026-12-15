@@ -42,6 +42,15 @@ describe('apiFetch', () => {
     })
   })
 
+  test('preserves a protected deep link when an expired session gets a 401', async () => {
+    const location = { href: '', pathname: '/lesson/17/shadowing', search: '?speed=1', hash: '#part' }
+    vi.stubGlobal('window', { location })
+    vi.stubGlobal('localStorage', { getItem: () => 'expired', removeItem: vi.fn() })
+    vi.stubGlobal('fetch', async () => new Response('{}', { status: 401 }))
+    await expect(apiFetch('GET', '/api/v1/lessons/17')).rejects.toMatchObject({ status: 401 })
+    expect(location.href).toBe('/login?returnTo=%2Flesson%2F17%2Fshadowing%3Fspeed%3D1%23part')
+  })
+
   test('does not redirect on login 401 so the login form can keep its email', async () => {
     vi.stubGlobal('localStorage', {
       getItem: vi.fn(() => null),

@@ -10,7 +10,7 @@ describe('home review queue', () => {
     { key: 'word', to: '/words/review?level=all', countFrom: 'module' },
     { key: 'grammar', to: '/grammar', countFrom: 'module' },
     { key: 'writing', to: '/mistakes', countFrom: 'mistakes' },
-    { key: 'speaking', to: '/speaking', countFrom: 'module' },
+    { key: 'note', to: '/notes?review=due', countFrom: 'notes' },
   ]) {
     it(`keeps the ${tc.key} entry aligned with its destination`, () => {
       const item = REVIEW_ITEMS.find(entry => entry.key === tc.key)
