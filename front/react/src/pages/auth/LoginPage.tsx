@@ -7,6 +7,7 @@ import type { JLPTLevel } from '@/types/api'
 import { Button } from '@/components/ui/Button'
 import { EyeIcon } from './EyeIcon'
 import { applyLoginFailureFormState, type LoginFormState } from './loginFormState'
+import { AuthPage } from './AuthPage'
 import styles from './AuthPage.module.css'
 
 interface LoginResponse {
@@ -49,67 +50,58 @@ export function LoginPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <div className={styles.card}>
-        <div className={styles.header}>
-          <span className={styles.logo}>🇯🇵</span>
-          <h1 className={styles.title}>{t('common.appName')}</h1>
-          <p className={styles.subtitle}>{t('auth.login.title')}</p>
+    <AuthPage title={t('auth.login.title')}>
+      <form onSubmit={handleSubmit} className={styles.form}>
+        {error && <div className={styles.errorBox} role="alert">{error}</div>}
+
+        <div className={styles.field}>
+          <label htmlFor="email" className={styles.label}>{t('auth.login.email')}</label>
+          <input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => setForm((current) => ({ ...current, email: e.target.value }))}
+            placeholder="example@mail.com"
+            required
+            autoComplete="email"
+          />
         </div>
 
-        <form onSubmit={handleSubmit} className={styles.form}>
-          {error && <div className={styles.errorBox}>{error}</div>}
-
-          <div className={styles.field}>
-            <label htmlFor="email" className={styles.label}>{t('auth.login.email')}</label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setForm((current) => ({ ...current, email: e.target.value }))}
-              placeholder="example@mail.com"
-              required
-              autoComplete="email"
-            />
-          </div>
-
-          <div className={styles.field}>
+        <div className={styles.field}>
+          <div className={styles.passwordLabel}>
             <label htmlFor="password" className={styles.label}>{t('auth.login.password')}</label>
-            <div className={styles.passwordWrapper}>
-              <input
-                id="password"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setForm((current) => ({ ...current, password: e.target.value }))}
-                placeholder="••••••••"
-                required
-                autoComplete="current-password"
-              />
-              <button
-                type="button"
-                className={styles.eyeButton}
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? t('password.hide') : t('password.show')}
-              >
-                <EyeIcon visible={showPassword} />
-              </button>
-            </div>
-          </div>
-
-          <Button type="submit" size="lg" loading={loading} className={styles.submitBtn}>
-            {t('auth.login.submit')}
-          </Button>
-
-          <p className={styles.forgotLink}>
             <Link to="/forgot-password">{t('auth.login.forgotPassword')}</Link>
-          </p>
-        </form>
+          </div>
+          <div className={styles.passwordWrapper}>
+            <input
+              id="password"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setForm((current) => ({ ...current, password: e.target.value }))}
+              placeholder="••••••••"
+              required
+              autoComplete="current-password"
+            />
+            <button
+              type="button"
+              className={styles.eyeButton}
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? t('password.hide') : t('password.show')}
+            >
+              <EyeIcon visible={showPassword} />
+            </button>
+          </div>
+        </div>
 
-        <p className={styles.footer}>
-          {t('auth.login.noAccount')}{' '}
-          <Link to="/register">{t('auth.login.registerLink')}</Link>
-        </p>
-      </div>
-    </div>
+        <Button type="submit" size="lg" loading={loading} className={styles.submitBtn}>
+          {t('auth.login.submit')}
+        </Button>
+      </form>
+
+      <p className={styles.footer}>
+        {t('auth.login.noAccount')}{' '}
+        <Link to="/register">{t('auth.login.registerLink')}</Link>
+      </p>
+    </AuthPage>
   )
 }

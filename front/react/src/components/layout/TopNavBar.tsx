@@ -58,7 +58,7 @@ export function TopNavBar() {
     <header className={styles.header}>
       <div className={styles.inner}>
         <NavLink to="/" className={styles.logo} aria-label={t('nav.home')}>
-          <span aria-hidden="true">🇯🇵</span>
+          <span className="brand-mark" aria-hidden="true">あ</span>
           <span className={styles.logoText}>{t('common.appName')}</span>
         </NavLink>
 

@@ -11,12 +11,17 @@
   width: 100%;
   margin: 0 auto;
   padding: var(--space-6) var(--space-4);
-  animation: fadeSlideIn var(--transition-base) ease-out both;
 }
 
-@keyframes fadeSlideIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+/* Animate the arriving page without remounting the shell or shifting fixed dialogs. */
+@media (prefers-reduced-motion: no-preference) {
+  .main > :where(div, section, article):first-child {
+    animation: pageIn var(--transition-fast);
+  }
+}
+
+@keyframes pageIn {
+  from { opacity: .55; }
 }
 
 @media (max-width: 1023px) {

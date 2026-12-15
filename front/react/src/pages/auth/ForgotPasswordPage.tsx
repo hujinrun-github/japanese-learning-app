@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from '@/api/client'
 import { Button } from '@/components/ui/Button'
+import { AuthPage } from './AuthPage'
 import styles from './AuthPage.module.css'
 
 export function ForgotPasswordPage() {
@@ -27,49 +28,41 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <div className={styles.card}>
-        <div className={styles.header}>
-          <span className={styles.logo}>🔑</span>
-          <h1 className={styles.title}>{t('common.appName')}</h1>
-          <p className={styles.subtitle}>{t('auth.forgot.title')}</p>
+    <AuthPage title={t('auth.forgot.title')}>
+      {success ? (
+        <div className={styles.successBox} role="status">
+          {t('auth.forgot.success')}
         </div>
+      ) : (
+        <form onSubmit={handleSubmit} className={styles.form}>
+          {error && <div className={styles.errorBox} role="alert">{error}</div>}
 
-        {success ? (
-          <div className={styles.successBox}>
-            {t('auth.forgot.success')}
+          <p className={styles.hint}>
+            {t('auth.forgot.hint')}
+          </p>
+
+          <div className={styles.field}>
+            <label htmlFor="email" className={styles.label}>{t('auth.forgot.email')}</label>
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="example@mail.com"
+              required
+              autoComplete="email"
+            />
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className={styles.form}>
-            {error && <div className={styles.errorBox}>{error}</div>}
 
-            <p className={styles.hint}>
-              {t('auth.forgot.hint')}
-            </p>
+          <Button type="submit" size="lg" loading={loading} className={styles.submitBtn}>
+            {t('auth.forgot.submit')}
+          </Button>
+        </form>
+      )}
 
-            <div className={styles.field}>
-              <label htmlFor="email" className={styles.label}>{t('auth.forgot.email')}</label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="example@mail.com"
-                required
-                autoComplete="email"
-              />
-            </div>
-
-            <Button type="submit" size="lg" loading={loading} className={styles.submitBtn}>
-              {t('auth.forgot.submit')}
-            </Button>
-          </form>
-        )}
-
-        <p className={styles.footer}>
-          <Link to="/login">{t('auth.forgot.backToLogin')}</Link>
-        </p>
-      </div>
-    </div>
+      <p className={styles.footer}>
+        <Link to="/login">{t('auth.forgot.backToLogin')}</Link>
+      </p>
+    </AuthPage>
   )
 }

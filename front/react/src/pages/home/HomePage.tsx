@@ -136,24 +136,20 @@ export function HomePage() {
         <div className={styles.mainColumn}>
           <section className={styles.hero}>
             <div className={styles.heroIntro}>
-              <p className={styles.greeting}>{t('home.greeting')}</p>
               <h1 className={styles.heroName}>{t('home.welcomeName', { name: user?.name ?? t('home.guest') })}</h1>
               <p className={styles.heroSub}>{t('home.heroSub')}</p>
             </div>
 
             <div className={styles.statStrip}>
               <div className={styles.statTile}>
-                <span className={styles.statIcon}>目</span>
                 <span className={styles.statLabel}>{t('home.currentLevel')}</span>
                 <strong><Badge level={jlptLevel} size="md" /></strong>
               </div>
               <div className={styles.statTile}>
-                <span className={styles.statIcon}>🔥</span>
                 <span className={styles.statLabel}>{t('home.studyStreak')}</span>
                 <strong>{t('home.streakDays', { count: stats.streak_days })}</strong>
               </div>
               <div className={styles.statTile}>
-                <span className={styles.statIcon}>🎯</span>
                 <span className={styles.statLabel}>{t('home.todayGoal')}</span>
                 <strong>{studyView.goal ?? t('home.wordsCount', { count: totalGoal || wordStat.daily_goal || 0 })}</strong>
               </div>
@@ -168,7 +164,7 @@ export function HomePage() {
                 </div>
               </div>
               <Link to={studyView.useLegacyGoals ? MODULE_CONFIG[0].to : '/study-plan'} className={styles.primaryButton}>
-                {studyView.useLegacyGoals ? t('home.startNow') : '查看学习安排'} <span>→</span>
+                {studyView.useLegacyGoals ? t('home.startNow') : '查看学习安排'} <span aria-hidden="true">→</span>
               </Link>
             </div>
           </section>
@@ -280,7 +276,7 @@ export function HomePage() {
               <Badge level={jlptLevel} size="sm" />
             </div>
             <div className={styles.progressSummary}>
-              <div className={styles.ring} style={{ '--progress': `${jlptPercent * 3.6}deg` } as CSSProperties}>
+              <div className={styles.ring} style={{ '--jlpt-angle': `${jlptPercent * 3.6}deg` } as CSSProperties}>
                 <strong>{jlptPercent}%</strong>
                 <span>{t('home.totalProgress')}</span>
               </div>
@@ -291,7 +287,7 @@ export function HomePage() {
                   return (
                     <div key={mod.key} className={styles.progressRow}>
                       <span>{t(mod.labelKey)}</span>
-                      <ProgressBar value={value} />
+                      <ProgressBar value={value} ariaLabel={t(mod.labelKey)} />
                       <strong>{value}%</strong>
                     </div>
                   )

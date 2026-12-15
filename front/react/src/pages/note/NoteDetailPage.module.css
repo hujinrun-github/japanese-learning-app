@@ -53,7 +53,7 @@
 
 /* Modal */
 .modalOverlay { position: fixed; inset: 0; background: var(--color-bg-overlay); display: flex; align-items: flex-end; justify-content: center; z-index: var(--z-modal); }
-.modal { background: var(--color-bg-surface); border-radius: var(--radius-xl) var(--radius-xl) 0 0; width: 100%; max-width: var(--max-width-content); max-height: 80vh; padding: var(--space-6); overflow-y: auto; animation: slideUp var(--transition-base) ease-out; }
+.modal { background: var(--color-bg-surface); border-radius: var(--radius-xl) var(--radius-xl) 0 0; width: 100%; max-width: var(--max-width-content); max-height: 80vh; padding: var(--space-6); overflow-y: auto; animation: slideUp var(--transition-base); }
 @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 .modalTitle { font-size: var(--font-size-lg); font-weight: 800; margin: 0 0 var(--space-5) 0; }
 .searchRow { display: flex; gap: var(--space-2); margin-bottom: var(--space-5); }

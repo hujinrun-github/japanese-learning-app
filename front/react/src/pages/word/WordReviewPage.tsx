@@ -341,15 +341,19 @@ export function WordReviewPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.header}>
+      <header className={styles.header}>
         <h1 className={styles.title}>{t(queueScope === 'new' && targetWord === null ? 'word.queue.learnTitle' : 'word.queue.title')}</h1>
         {targetWord !== null && (
           <button className={styles.returnToQueue} onClick={() => returnToQueue()} disabled={submitting}>
             {t('word.queue.backToQueue')}
           </button>
         )}
-      </div>
-      {planned ? (
+        {!planned && (
+          <DailyPracticeProgress progress={searchParams.has('plan_task') && (reviewPlan.loading || reviewPlan.error)
+            ? { status: reviewPlan.loading ? 'loading' : 'error' } : progress} />
+        )}
+      </header>
+      {planned && (
         <div className={styles.plannedProgress} role="status">
           <strong>{t('word.queue.planProgress', {
             scope: planned.progress.level === 'all' ? t('word.queue.allLevels') : planned.progress.level,
@@ -360,9 +364,6 @@ export function WordReviewPage() {
             : t('word.queue.planRemaining', { count: plannedRemaining })}</span>
           <Link to="/study-plan">{t('word.queue.planDetails')}</Link>
         </div>
-      ) : (
-        <DailyPracticeProgress progress={searchParams.has('plan_task') && (reviewPlan.loading || reviewPlan.error)
-          ? { status: reviewPlan.loading ? 'loading' : 'error' } : progress} />
       )}
 
       <div className={styles.modeSwitch} role="group" aria-label={t('word.queue.scope.label')}>
@@ -430,7 +431,9 @@ export function WordReviewPage() {
         <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '40px' }}><Spinner size="lg" /></div>
       ) : done ? (
         !error && <EmptyState
-          icon={planned && !planned.task.completed ? '📌' : '🎉'}
+          icon={planned && !planned.task.completed ? '📌' : (
+            <span className={queue.length > 0 ? styles.completedRound : undefined} aria-hidden="true">🎉</span>
+          )}
           title={t(targetWord !== null ? 'word.queue.targetDone' : queue.length > 0 ? 'word.queue.roundDone' : queueScope === 'new' ? 'word.queue.noNew' : 'word.queue.noDue')}
           description={planned && !planned.task.completed && !reviewPlan.loading
             ? t(plannedWithoutDue ? 'word.queue.planNoDue' : 'word.queue.planRoundRemaining', { count: plannedRemaining })
@@ -449,24 +452,26 @@ export function WordReviewPage() {
         />
       ) : (
         <>
-          <p className={styles.progress}>
-            {t('word.queue.progress', { current: currentIndex + 1, total: queue.length })}
-          </p>
-          {card && <FavoriteButton target={{ kind: 'word', key: String(card.word.id) }} />}
-          {card && (
-            <ErrataButton
-              key={`${card.word.id}:${mode}`}
-              module="word"
-              itemKey={`${card.word.id}:${mode}`}
-              label={mode === 'dictation' && !flipped
-                ? t('errata.dictationItem', { id: card.word.id })
-                : `${card.word.kanji_form}・${card.word.reading}`}
-            />
-          )}
+          <div className={styles.round}>
+            <p className={styles.progress}>
+              {t('word.queue.progress', { current: currentIndex + 1, total: queue.length })}
+            </p>
+            {card && <FavoriteButton target={{ kind: 'word', key: String(card.word.id) }} />}
+            {card && (
+              <ErrataButton
+                key={`${card.word.id}:${mode}`}
+                module="word"
+                itemKey={`${card.word.id}:${mode}`}
+                label={mode === 'dictation' && !flipped
+                  ? t('errata.dictationItem', { id: card.word.id })
+                  : `${card.word.kanji_form}・${card.word.reading}`}
+              />
+            )}
+          </div>
 
           <div className={`${styles.cardScene} ${mode === 'dictation' ? styles.dictationCardScene : ''}`}>
-            <div className={`${styles.cardInner} ${flipped ? styles.cardFlipped : ''}`}>
-              {!flipped && <div className={styles.cardFace}>
+            <div className={styles.cardInner}>
+              {!flipped && <div key={card!.word.id} className={styles.cardFace}>
                 <div className={styles.badges}>
                   <Badge level={card!.word.jlpt_level} size="sm" />
                   {card!.is_new && <span className={styles.newBadge}>{t('word.queue.isNew')}</span>}

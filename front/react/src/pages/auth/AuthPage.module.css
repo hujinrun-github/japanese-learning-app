@@ -1,42 +1,126 @@
-.page { min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: var(--color-bg); padding: var(--space-4); }
-.card { background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-2xl); box-shadow: var(--shadow-lg); padding: var(--space-10) var(--space-8); width: 100%; max-width: 420px; animation: cardIn 400ms ease-out both; }
+.page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+}
 
-@keyframes cardIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+.card {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  overflow: hidden;
+  width: min(100%, 1000px);
+  border-radius: var(--radius-2xl);
+  background: var(--color-bg-surface);
+  box-shadow: 0 20px 64px rgba(26, 45, 83, .10), 0 2px 6px rgba(26, 45, 83, .04);
+}
 
-.header { text-align: center; margin-bottom: var(--space-8); }
-.logo { font-size: 3rem; display: block; margin-bottom: var(--space-3); }
-.title { font-size: var(--font-size-2xl); font-weight: 800; margin-bottom: var(--space-1); letter-spacing: var(--letter-spacing-tight); }
-.subtitle { color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.landscape {
+  background: #dbeafa url('../../assets/fuji-railway.webp') center 42% / cover;
+}
 
-.form { display: flex; flex-direction: column; gap: var(--space-5); }
-.field { display: flex; flex-direction: column; gap: var(--space-2); }
-.label { font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-secondary); }
+.content {
+  align-self: center;
+  min-width: 0;
+  padding: var(--space-12) clamp(32px, 4vw, 56px);
+}
 
-.submitBtn { width: 100%; margin-top: var(--space-2); }
+.header, .passwordLabel, .brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
 
-.errorBox { background: var(--color-error-light); border: 1px solid rgba(220,38,38,0.2); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); font-size: var(--font-size-sm); color: var(--color-error); font-weight: 500; }
+.header, .passwordLabel {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
 
-.footer { text-align: center; margin-top: var(--space-6); font-size: var(--font-size-sm); color: var(--color-text-muted); }
-.footer a { color: var(--color-brand); font-weight: 600; }
-.footer a:hover { text-decoration: underline; }
+.brand {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.title {
+  margin: var(--space-10) 0 var(--space-6);
+  font-size: var(--font-size-3xl);
+  text-wrap: balance;
+}
+
+.form, .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.field { gap: var(--space-2); }
+.label { font-size: var(--font-size-sm); font-weight: 600; }
+.field input {
+  min-height: 48px;
+  border-radius: var(--radius-md);
+  border-color: var(--color-border-strong);
+}
+.field input:focus { border-color: var(--color-brand); }
+.field input::placeholder { color: #788396; }
 
 .passwordWrapper { position: relative; display: flex; align-items: center; }
-.passwordWrapper input { width: 100%; padding-right: 2.75rem; }
-.eyeButton { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; background: none; border: none; cursor: pointer; color: var(--color-text-muted); border-radius: var(--radius-sm); transition: color var(--transition-fast); }
-.eyeButton:hover { color: var(--color-text); }
+.passwordWrapper input { padding-right: 3rem; }
+.eyeButton {
+  position: absolute;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  transition: color var(--transition-fast);
+}
+.eyeButton:hover { color: var(--color-brand); }
 
-.successBox { background: var(--color-success-light); border: 1px solid rgba(5,150,105,0.2); border-radius: var(--radius-sm); padding: var(--space-4); font-size: var(--font-size-sm); color: var(--color-success); line-height: var(--line-height-base); }
-.successBox a { color: var(--color-brand); font-weight: 600; }
+.form .submitBtn {
+  width: 100%;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-md);
+}
 
-.hint { font-size: var(--font-size-sm); color: var(--color-text-muted); line-height: var(--line-height-base); margin: 0; }
-.forgotLink { text-align: center; font-size: var(--font-size-sm); color: var(--color-text-muted); margin: 0; }
-.forgotLink a { color: var(--color-text-muted); text-decoration: underline; }
+.footer, .hint, .passwordLabel a {
+  font-size: var(--font-size-sm);
+}
+.footer, .hint { color: var(--color-text-secondary); }
+.footer { text-align: center; margin-top: var(--space-6); }
+.content a { font-weight: var(--font-weight-semibold); }
+.content a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-@media (max-width: 480px) {
-  .page { align-items: flex-start; padding: var(--space-4) var(--space-3); }
-  .card { padding: var(--space-6) var(--space-5); border-radius: var(--radius-xl); }
-  .header { margin-bottom: var(--space-6); }
-  .logo { font-size: 2.5rem; }
+.errorBox, .successBox {
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-sm);
+}
+.errorBox { background: var(--color-error-light); color: var(--color-error); }
+.successBox { background: var(--color-success-light); color: #065f46; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .landscape { animation: reveal var(--transition-slow); }
+  .content { animation: enter var(--transition-slow) 50ms backwards; }
+  .errorBox, .successBox { animation: enter var(--transition-base); }
+}
+
+@keyframes reveal { from { opacity: .4; } }
+@keyframes enter { from { opacity: 0; transform: translateY(12px); } }
+
+@media (max-width: 800px) {
+  .page { padding: var(--space-4); }
+  .card { width: min(100%, 460px); grid-template-columns: minmax(0, 1fr); border-radius: var(--radius-xl); }
+  .landscape { height: clamp(132px, 21dvh, 200px); }
+  .content { padding: var(--space-6) var(--space-5); }
+  .title { font-size: var(--font-size-2xl); margin: var(--space-6) 0 var(--space-4); }
   .form { gap: var(--space-4); }
-  .eyeButton { width: 44px; height: 44px; }
+  .brand { font-size: var(--font-size-md); }
+}
+
+@media (max-width: 360px) {
+  .page { padding: var(--space-2); }
+  .content { padding-inline: var(--space-4); }
 }

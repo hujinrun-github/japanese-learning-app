@@ -28,7 +28,7 @@
   justify-content: center;
   gap: 2px;
   text-decoration: none;
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   padding: var(--space-1) 0;
   border-radius: var(--radius-sm);
   transition: color var(--transition-fast);
@@ -38,30 +38,36 @@
   border: 0;
   background: transparent;
 }
-.tab:hover { color: var(--color-text-secondary); text-decoration: none; }
 
 .active {
   color: var(--color-brand);
   font-weight: var(--font-weight-semibold);
 }
 
-.active::before {
+.tab::before {
   content: '';
   position: absolute;
-  top: 2px; left: 50%;
-  transform: translateX(-50%);
-  width: 4px; height: 4px;
-  border-radius: 50%;
+  top: -8px;
+  width: 32px;
+  height: 3px;
+  border-radius: var(--radius-full);
   background: var(--color-brand);
+  transform: scaleX(0);
+  transition: transform var(--transition-base);
 }
+.active::before { transform: scaleX(1); }
 
 .icon {
   font-size: 1.25rem;
   line-height: 1;
   transition: transform var(--transition-spring);
 }
-.tab:hover .icon { transform: translateY(-2px); }
-.tab:active .icon { transform: scale(0.9); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tab:hover .icon { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tab:active .icon { transform: scale(0.9); }
+}
 
 .label {
   max-width: 100%;
@@ -87,7 +93,7 @@
     padding-bottom: calc(var(--height-bottomtab) + env(safe-area-inset-bottom));
     background: var(--color-bg-overlay);
     z-index: calc(var(--z-sticky) - 1);
-    animation: overlayIn var(--transition-fast) ease-out both;
+    animation: overlayIn var(--transition-fast);
   }
 
   .sheet {
@@ -100,7 +106,8 @@
     border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
     background: var(--color-bg-surface);
     box-shadow: var(--shadow-xl);
-    animation: sheetIn var(--transition-base) ease-out both;
+    animation: sheetIn var(--transition-base);
+    overscroll-behavior: contain;
   }
 
   .sheetHandle {
@@ -134,7 +141,7 @@
 
   .sheetHeader span {
     margin-top: 2px;
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
   }
 
@@ -208,6 +215,5 @@
 }
 
 @keyframes sheetIn {
-  from { transform: translateY(24px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  from { transform: translateY(48px); }
 }
