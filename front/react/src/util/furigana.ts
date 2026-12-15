@@ -1,9 +1,14 @@
-import { tokenize } from 'kuromojin'
 import type { FuriganaToken } from '@/types/api'
 
 const KATAKANA_START = 0x30A1
 const HIRAGANA_START = 0x3041
 const KATAKANA_END = 0x30F6
+
+// Keep the tokenizer out of the initial bundle, even when only kana conversion is used.
+export async function tokenizeJapanese(text: string) {
+  const { tokenize } = await import('kuromojin')
+  return tokenize(text)
+}
 
 export function katakanaToHiragana(s: string): string {
   let result = ''
@@ -29,7 +34,7 @@ function hasKanji(s: string): boolean {
  * Uses kuromojin for morphological analysis (browser-compatible).
  */
 export async function toFuriganaHTML(text: string): Promise<string> {
-  const tokens = await tokenize(text)
+  const tokens = await tokenizeJapanese(text)
   let result = ''
   for (const t of tokens) {
     const reading = katakanaToHiragana(t.reading ?? '')
@@ -47,7 +52,7 @@ export async function toFuriganaHTML(text: string): Promise<string> {
  * Readings are converted from katakana to hiragana.
  */
 export async function toFuriganaTokens(text: string): Promise<FuriganaToken[]> {
-  const tokens = await tokenize(text)
+  const tokens = await tokenizeJapanese(text)
   return tokens.map(t => ({
     surface: t.surface_form,
     reading: katakanaToHiragana(t.reading ?? ''),

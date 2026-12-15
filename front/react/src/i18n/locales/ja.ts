@@ -301,9 +301,8 @@ const ja = {
     hide: 'パスワードを隠す',
   },
   home: {
-    greeting: 'おはようございます 👋',
     guest: 'ゲスト',
-    welcomeName: 'おはようございます、{{name}}さん！',
+    welcomeName: 'おかえりなさい、{{name}}さん！',
     heroSub: '毎日少しずつ進めば、JLPT 合格に近づきます。',
     currentLevel: '現在のレベル',
     studyStreak: '連続学習',

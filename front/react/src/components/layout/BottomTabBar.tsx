@@ -53,7 +53,7 @@ export function BottomTabBar() {
             <div className={styles.moreGrid}>
               {MOBILE_MORE_ITEMS.map((item) => (
                 <NavLink key={item.to} to={item.to} className={styles.moreItem}>
-                  <span className={styles.moreIcon}>{item.icon}</span>
+                  <span className={styles.moreIcon} aria-hidden="true">{item.icon}</span>
                   <span>{t(item.labelKey)}</span>
                 </NavLink>
               ))}
@@ -68,7 +68,7 @@ export function BottomTabBar() {
 
       <nav className={styles.nav} aria-label={t('nav.mainNav')}>
         {MOBILE_PRIMARY_ITEMS.map((tab) => tab.to === '/search' ? (
-          <FloatingSearchButton key={tab.to} className={`${styles.tab} ${isSearchPage ? styles.active : ''}`}
+          <FloatingSearchButton key={tab.to} className={`${styles.tab} ${isSearchPage && !moreOpen ? styles.active : ''}`}
             onOpen={() => setMoreOpen(false)}>
             <span className={styles.icon} aria-hidden="true">{tab.icon}</span>
             <span className={styles.label}>{t(tab.labelKey)}</span>
@@ -78,9 +78,9 @@ export function BottomTabBar() {
             key={tab.to}
             to={tab.to}
             end={tab.end}
-            className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ''}`}
+            className={({ isActive }) => `${styles.tab} ${isActive && !moreOpen ? styles.active : ''}`}
           >
-            <span className={styles.icon}>{tab.icon}</span>
+            <span className={styles.icon} aria-hidden="true">{tab.icon}</span>
             <span className={styles.label}>{t(tab.labelKey)}</span>
           </NavLink>
         ))}
@@ -90,7 +90,7 @@ export function BottomTabBar() {
           aria-expanded={moreOpen}
           aria-controls="mobile-more-menu"
         >
-          <span className={styles.icon}>☰</span>
+          <span className={styles.icon} aria-hidden="true">☰</span>
           <span className={styles.label}>{t('nav.more')}</span>
         </button>
       </nav>

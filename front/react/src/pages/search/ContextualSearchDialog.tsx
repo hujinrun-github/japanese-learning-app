@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/Badge'
 import type { GrammarPoint, Word } from '@/types/api'
+import { tokenizeJapanese } from '@/util/furigana'
 import type { ContextualSearchTarget } from './ContextualSearch'
 import { dictionaryTerms, getDictionarySelection, validSearchKeyword } from './contextQuery'
 import { InstantTranslation, SearchModeSwitch, type SearchMode } from './InstantTranslation'
@@ -153,7 +154,7 @@ function SourceTerms({ source, keyword, onSelect }: { source: string; keyword: s
 
   useEffect(() => {
     let active = true
-    import('kuromojin').then(({ tokenize }) => tokenize(source)).then((tokens) => {
+    tokenizeJapanese(source).then((tokens) => {
       if (active) setTerms(dictionaryTerms(tokens.map((token) => ({ surface: token.surface_form, base: token.basic_form }))))
     }).catch((error: unknown) => {
       if (!active) return

@@ -301,9 +301,8 @@ const en = {
     hide: 'Hide password',
   },
   home: {
-    greeting: 'Good morning 👋',
     guest: 'Guest',
-    welcomeName: 'Good morning, {{name}}!',
+    welcomeName: 'Welcome back, {{name}}!',
     heroSub: 'One steady step every day brings JLPT closer.',
     currentLevel: 'Current Level',
     studyStreak: 'Study Streak',

@@ -15,6 +15,7 @@ describe('review and new word queues', () => {
   ])('keeps $query explicit', ({ query, title, selected, all }) => {
     const html = renderToStaticMarkup(<StaticRouter location={`/words/review${query}`}><WordReviewPage /></StaticRouter>)
     expect(html).toContain(`>${title}</h1>`)
+    expect(html).toMatch(/<header\b[^>]*><h1[^>]*>[^<]+<\/h1><p[^>]*role="status"/)
     expect(html).toMatch(new RegExp(`aria-pressed="true"[^>]*>[^<]*${selected}`))
     expect(html.includes('word.queue.allLevels')).toBe(all)
   })
