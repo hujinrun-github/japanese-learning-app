@@ -1,29 +1,20 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { authPath, safeReturnTo } from '@/router/returnTo'
 import { useAuth } from '@/contexts/AuthContext'
 import { apiFetch } from '@/api/client'
-import type { JLPTLevel } from '@/types/api'
+import { signIn } from '@/api/user'
 import { Button } from '@/components/ui/Button'
 import { EyeIcon } from './EyeIcon'
 import { AuthPage } from './AuthPage'
 import styles from './AuthPage.module.css'
 
-interface RegisterResponse {
-  token: string
-  user: {
-    id: number
-    name: string
-    email: string
-    jlpt_levels: JLPTLevel[]
-    streak_days: number
-    created_at: string
-  }
-}
-
 export function RegisterPage() {
   const { isAuthenticated, login } = useAuth()
   const { t } = useTranslation()
+  const [params] = useSearchParams()
+  const destination = safeReturnTo(params.get('returnTo'))
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -33,7 +24,7 @@ export function RegisterPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  if (isAuthenticated) return <Navigate to="/" replace />
+  if (isAuthenticated) return <Navigate to={destination} replace />
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -43,11 +34,15 @@ export function RegisterPage() {
       return
     }
     setLoading(true)
+    let created = false
     try {
-      const res = await apiFetch<RegisterResponse>('POST', '/api/v1/auth/register', { name, email, password })
+      // Registration returns a profile. Only the login endpoint issues a session.
+      await apiFetch('POST', '/api/v1/auth/register', { name, email, password })
+      created = true
+      const res = await signIn(email, password)
       login(res.token, res.user)
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('auth.register.error'))
+      setError(created ? t('auth.register.signInAfterRegistration') : err instanceof Error ? err.message : t('auth.register.error'))
     } finally {
       setLoading(false)
     }
@@ -137,7 +132,7 @@ export function RegisterPage() {
 
       <p className={styles.footer}>
         {t('auth.register.hasAccount')}{' '}
-        <Link to="/login">{t('auth.register.loginLink')}</Link>
+        <Link to={authPath('/login', destination)}>{t('auth.register.loginLink')}</Link>
       </p>
     </AuthPage>
   )

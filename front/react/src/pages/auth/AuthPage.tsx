@@ -3,14 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
 import styles from './AuthPage.module.css'
 
-export function AuthPage({ title, children }: { title: string; children: ReactNode }) {
+export function AuthPage({ title, children, scene }: { title: string; children: ReactNode; scene?: ReactNode }) {
   const { t } = useTranslation()
 
   return (
     <main className={styles.page}>
       <div className={styles.card}>
-        <div className={styles.landscape} aria-hidden="true" />
-        <div className={styles.content}>
+        {scene ?? <div className={styles.landscape} aria-hidden="true" />}
+        <div className={styles.content} id="account" tabIndex={-1}>
           <div className={styles.header}>
             <span className={styles.brand}>
               <span className="brand-mark" aria-hidden="true">あ</span>

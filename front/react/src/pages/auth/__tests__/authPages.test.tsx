@@ -29,3 +29,15 @@ describe('account pages', () => {
     expect(html).toContain(zh.common.appName)
   })
 })
+
+it('offers a public scene alongside the working login form', async () => {
+  const i18n = createInstance()
+  await i18n.init({ lng: 'zh', resources: { zh: { translation: zh } } })
+  const html = renderToStaticMarkup(<I18nextProvider i18n={i18n}>
+    <StaticRouter location="/login?returnTo=%2Flesson%2F9%2Fshadowing"><AuthProvider><LoginPage /></AuthProvider></StaticRouter>
+  </I18nextProvider>)
+  for (const text of ['便利店', 'レジ袋', '中文提示', '日语朗读', '遮住回答', '注册账号', 'type="password"', '/register?returnTo=%2Flesson%2F9%2Fshadowing']) {
+    expect(html).toContain(text)
+  }
+  expect(html).not.toContain('新规注册')
+})

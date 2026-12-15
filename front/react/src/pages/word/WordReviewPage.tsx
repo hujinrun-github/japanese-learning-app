@@ -3,7 +3,7 @@ import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { DailyPracticeProgress } from '@/components/ui/DailyPracticeProgress'
 import { useDailyPracticeProgress } from '@/hooks/useDailyPracticeProgress'
 import { useTodayStudyPlan } from '@/components/studyplan/useTodayStudyPlan'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from '@/api/client'
@@ -92,7 +92,7 @@ export function WordRatingActions({ onRate, disabled }: {
 
 export function WordReviewPage() {
   const { t } = useTranslation()
-  const { progress, refreshProgress: refreshStats } = useDailyPracticeProgress('word')
+  const { progress, due, refreshProgress: refreshStats } = useDailyPracticeProgress('word')
   const reviewPlan = useTodayStudyPlan()
   const [searchParams, setSearchParams] = useSearchParams()
   const mode: ReviewMode = searchParams.get('mode') === 'dictation' ? 'dictation' : 'recognition'
@@ -112,12 +112,27 @@ export function WordReviewPage() {
   const [dictationReadingInput, setDictationReadingInput] = useState('')
   const [dictationResult, setDictationResult] = useState<DictationAnswerResult | null>(null)
   const submitLock = useRef(false)
+  const firstInput = useRef(true)
+  const focusAnswer = useCallback((input: HTMLInputElement | null) => {
+    if (!input) return
+    const initial = firstInput.current
+    firstInput.current = false
+    // Let touch users open the keyboard themselves. Later cards keep normal focus scrolling.
+    if (initial && window.matchMedia('(pointer: coarse)').matches) return
+    input.focus({ preventScroll: initial })
+  }, [])
   const level = targetWord !== null ? queue[0]?.word.jlpt_level ?? requestedLevel : requestedLevel
   const allLevels = targetWord === null && queueScope === 'review' && searchParams.get('level') === 'all'
   const queueLevel = targetWord === null ? allLevels ? 'all' : level : null
   const planned = queueScope === 'review' && targetWord === null
     ? findPracticeTask(reviewPlan.plan, 'word_review', queueLevel, searchParams)
     : undefined
+  const requestedLimit = Number(searchParams.get('limit'))
+  // Only the first round is sized to the remaining goal. Extra practice
+  // should use the server's normal batch size even after resuming one card.
+  const limit = round === 0 && queueScope === 'review' && Number.isInteger(requestedLimit) && requestedLimit > 0 && requestedLimit <= 200
+    ? `&limit=${requestedLimit}` : ''
+  const dueTotal = planned && planned.progress.level === queueLevel ? planned.progress.due_remaining : allLevels ? due : undefined
   const plannedLevel = planned?.progress.level
   const inPlannedScope = plannedLevel === queueLevel
   const plannedRemaining = planned ? Math.max(0, planned.progress.target - planned.progress.completed) : 0
@@ -148,10 +163,14 @@ export function WordReviewPage() {
   }, [mode, flipped, currentIndex, card])
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [])
+
+  useEffect(() => {
     const controller = new AbortController()
     void loadQueue(queueLevel, targetWord, controller.signal)
     return () => controller.abort()
-  }, [queueLevel, targetWord, queueScope, round])
+  }, [queueLevel, targetWord, queueScope, round, limit])
 
   useEffect(() => {
     resetCardState()
@@ -190,6 +209,7 @@ export function WordReviewPage() {
     if (submitting || submitLock.current) return
     const nextParams = new URLSearchParams(searchParams)
     nextParams.delete('word_id')
+    nextParams.delete('limit')
     nextParams.set('level', lv)
     setSearchParams(nextParams)
   }
@@ -198,6 +218,7 @@ export function WordReviewPage() {
     if (submitting || submitLock.current) return
     const nextParams = new URLSearchParams(searchParams)
     nextParams.delete('word_id')
+    nextParams.delete('limit')
     nextParams.set('queue', nextScope)
     if (nextScope === 'new' && allLevels) nextParams.set('level', level)
     setSearchParams(nextParams)
@@ -218,7 +239,7 @@ export function WordReviewPage() {
         if (!word || word.id !== id) throw new Error(t('word.queue.invalidTarget'))
         setQueue([{ word, is_new: false }])
       } else {
-        const cards = await apiFetch<WordCard[]>('GET', `/api/v1/words/queue?level=${lv}&queue=${queueScope}`, undefined, signal)
+        const cards = await apiFetch<WordCard[]>('GET', `/api/v1/words/queue?level=${lv}&queue=${queueScope}${limit}`, undefined, signal)
         if (!signal.aborted) setQueue(cards ?? [])
       }
     } catch (err) {
@@ -366,6 +387,9 @@ export function WordReviewPage() {
         </div>
       )}
 
+      {!loading && !error && !done && dueTotal !== undefined && <p className={styles.progress}>
+        {t('home.reviewRound', { round: queue.length, due: dueTotal })}
+      </p>}
       <div className={styles.modeSwitch} role="group" aria-label={t('word.queue.scope.label')}>
         {(['review', 'new'] as const).map(scope => (
           <button
@@ -519,7 +543,7 @@ export function WordReviewPage() {
                         placeholder={t('word.queue.inputPlaceholder')}
                         autoComplete="off"
                         disabled={submitting || inputWrong}
-                        autoFocus
+                        ref={focusAnswer}
                       />
                       <button
                         className={styles.checkBtn}
@@ -570,7 +594,7 @@ export function WordReviewPage() {
                           placeholder={t('word.queue.dictation.spellingPlaceholder')}
                           autoComplete="off"
                           disabled={submitting}
-                          autoFocus
+                          ref={focusAnswer}
                         />
                       </label>
                       {requiresKanji && (
