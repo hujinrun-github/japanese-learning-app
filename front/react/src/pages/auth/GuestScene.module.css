@@ -1,0 +1,58 @@
+.scene {
+  display: grid;
+  align-items: end;
+  min-width: 0;
+  padding: clamp(80px, 12vh, 160px) clamp(20px, 3vw, 38px) var(--space-6);
+  background: #dbeafa url('../../assets/fuji-railway.webp') center 42% / cover;
+}
+.panel {
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-xl);
+  background: rgba(255, 255, 255, .96);
+  box-shadow: var(--shadow-md);
+  font-size: var(--font-size-sm);
+}
+.top, .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.top { justify-content: space-between; color: var(--color-brand); font-weight: 600; }
+.top a { display: none; }
+.panel h2 { font-size: var(--font-size-xl); margin-block: var(--space-2); }
+.guide, .line { color: var(--color-text-secondary); }
+.line { margin-top: var(--space-4); }
+.line > span { font-size: var(--font-size-xs); font-weight: 600; }
+.sentence { font-size: clamp(1.13rem, 1.65vw, 1.4rem); color: var(--color-text); }
+.sentence button {
+  min-height: 42px;
+  color: inherit;
+  text-decoration: underline dotted var(--color-brand);
+  text-underline-offset: .3em;
+  border-radius: var(--radius-sm);
+}
+.sentence button:is(:hover, [aria-pressed="true"]), .word, .prompt {
+  color: var(--color-brand);
+  background: var(--color-brand-light);
+}
+.word, .prompt { margin-top: var(--space-2); padding: var(--space-2); border-radius: var(--radius-sm); }
+.tools { margin-block: var(--space-2); }
+.tools button, .top a, .save { min-height: 44px; align-content: center; color: var(--color-brand); font-weight: 600; }
+.tools button:hover, .save:hover, .top a:hover { text-decoration: underline; }
+.primary {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: var(--space-2);
+  color: var(--color-brand);
+  background: var(--color-brand-light);
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+}
+.primary:hover { background: var(--color-brand); color: white; }
+.save { display: block; text-align: center; }
+.fallback { color: var(--color-text-secondary); margin-bottom: var(--space-3); }
+@media (max-width: 800px) {
+  .scene { padding: var(--space-3); }
+  .panel { padding: var(--space-2) var(--space-4) var(--space-4); }
+  .top a { display: block; }
+  .line { margin-top: var(--space-2); }
+  .panel h2 { margin-top: 0; }
+}

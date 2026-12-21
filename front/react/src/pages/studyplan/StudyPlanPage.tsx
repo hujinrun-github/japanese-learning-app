@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '@/api/client'
 import type { StudyPlan as Plan, StudyPlanResult as Result } from '@/api/studyplan'
+import { isReadingTask, useDailyReading } from '@/components/studyplan/dailyReading'
 import { TodayStudyCard } from '@/components/studyplan/TodayStudyCard'
 import { useTodayStudyPlan } from '@/components/studyplan/useTodayStudyPlan'
 import { changeStudyWeekdays, createN2Plan, slotEndTime, STUDY_DAY_NAMES as dayNames } from './n2Plan'
@@ -26,6 +27,7 @@ export function StudyPlanPage() {
   const [confirmAction, setConfirmAction] = useState<'delete' | 'rotate' | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const today = useTodayStudyPlan(refreshKey)
+  const reading = useDailyReading(today.plan?.slots.some(slot => slot.tasks.some(task => isReadingTask(task.path))) ?? false)
   useEffect(() => {
     const controller = new AbortController()
     apiFetch<Result>('GET', '/api/v1/study-plan', undefined, controller.signal)
@@ -65,7 +67,7 @@ export function StudyPlanPage() {
   if (loading) return <p role="status">正在读取学习计划…</p>
   return <div className={styles.page}>
     <header><p className={styles.eyebrow}>📅 每一天，前进一步</p><h1>学习计划</h1><p>把学习安排在工作日，按时段完成当天任务，周末安心休息。</p></header>
-    <TodayStudyCard plan={today.plan} loading={today.loading} error={today.error} pendingTask={today.pendingTask} onToggle={today.toggle} onRetry={today.reload} />
+    <TodayStudyCard reading={reading} plan={today.plan} loading={today.loading} error={today.error} pendingTask={today.pendingTask} onToggle={today.toggle} onRetry={today.reload} />
     {error && <p className={styles.error} role="alert">{error}</p>}
     {notice && <p className={styles.notice} role="status">{notice}</p>}
     <div className={styles.template}>

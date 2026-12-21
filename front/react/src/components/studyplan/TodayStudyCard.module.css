@@ -35,3 +35,24 @@
 .error button { font: inherit; color: #b91c1c; background: white; border: 1px solid #fca5a5; padding: 6px 10px; border-radius: 6px; cursor: pointer; flex-shrink: 0; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 @media (max-width: 600px) { .card { padding: 18px; } .slot { padding: 13px; } .slotHeading { gap: 6px; } }
+
+.reading { font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+.reading strong { display: block; font-size: var(--font-size-lg); }
+.reading span { color: var(--color-text-secondary); }
+.readingLinks { margin-top: var(--space-2); display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-4); }
+.readingLinks a, .readingLinks button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-brand);
+}
+.readingLinks .read {
+  background: var(--color-brand);
+  color: var(--color-text-inverse);
+  border-radius: var(--radius-md);
+  padding-inline: var(--space-5);
+}
+.readingLinks .read:hover { background: var(--color-brand-hover); }
+.readingLinks button:hover { text-decoration: underline; }

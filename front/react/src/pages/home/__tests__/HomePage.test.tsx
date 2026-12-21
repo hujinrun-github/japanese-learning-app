@@ -14,6 +14,16 @@ beforeAll(async () => {
 })
 
 describe('home review plan navigation', () => {
+  it('keeps analysis inline and hides notes until there are due entries', () => {
+    const html = renderToStaticMarkup(
+      <StaticRouter location="/">
+        <AuthProvider><I18nextProvider i18n={i18n}><HomePage /></I18nextProvider></AuthProvider>
+      </StaticRouter>,
+    )
+    expect(html).toMatch(/<button [^>]*aria-expanded="false"[^>]*>显示解析<\/button>/)
+    expect(html).not.toContain('笔记回顾')
+  })
+
   it('opens the saved study plan from the learning tips card', () => {
     const html = renderToStaticMarkup(
       <StaticRouter location="/">
