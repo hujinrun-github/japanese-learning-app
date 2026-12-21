@@ -19,10 +19,8 @@ export function classifyEvaluationError(err: unknown): EvaluationFailure {
   return { kind: 'other', message: '评分失败，请稍后重试。' }
 }
 
-// Only common emoji here: U+23xx symbols (stop squares, timers) are known to
-// be invisible on some platforms.
 export function recordButtonLabel(isRecording: boolean, isEvaluating: boolean): string {
-  if (isRecording) return '🔴 Stop recording'
-  if (isEvaluating) return '🎯 Scoring...'
-  return '🎤 Record'
+  if (isRecording) return 'Stop recording'
+  if (isEvaluating) return 'Scoring...'
+  return 'Record'
 }

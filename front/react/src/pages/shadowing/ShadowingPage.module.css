@@ -20,7 +20,7 @@
 .controls button { border: 1px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-bg); color: var(--color-text); padding: var(--space-2) var(--space-4); font-weight: 700; cursor: pointer; transition: all var(--transition-fast); }
 .controls button:hover:not(:disabled) { border-color: var(--color-brand); color: var(--color-brand); transform: translateY(-1px); }
 .controls button:disabled { cursor: not-allowed; opacity: 0.45; }
-.controls .activeButton { background: var(--color-brand); color: #fff; border-color: var(--color-brand); }
+.controls .activeButton { background: var(--color-brand); color: var(--contrast); border-color: var(--color-brand); }
 .scoreControl { display: inline-flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); color: var(--color-text-secondary); font-weight: 700; }
 .scoreControl input { width: 88px; padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); color: var(--color-text); }
 .subtitleList { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-4); }

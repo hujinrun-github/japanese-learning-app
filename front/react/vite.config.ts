@@ -60,11 +60,11 @@ export default defineConfig(({ mode, isPreview }) => ({
     port: 35173,
     proxy: {
       '/api': {
-        target: 'http://localhost:30081',
+        target: process.env.LEARNER_API_URL || 'http://localhost:30081',
         changeOrigin: true,
       },
       '/audio': {
-        target: 'http://localhost:30081',
+        target: process.env.LEARNER_API_URL || 'http://localhost:30081',
         changeOrigin: true,
       },
     },

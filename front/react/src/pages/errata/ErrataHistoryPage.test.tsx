@@ -61,18 +61,18 @@ describe('返回原题入口', () => {
   it('语法测验题报告直达展开后的对应题目', () => {
     const html = render(base)
     expect(html).toContain('返回原题')
-    expect(html).toContain('href="/grammar/3?quiz=1#quiz-12"')
+    expect(html).toContain('href="/grammar/3?quiz=1&amp;back=%2Ferrata#quiz-12"')
   })
 
   it('例句 / 音频类语法报告直达例句区', () => {
     const html = render({ ...base, category: 'audio', item_key: '3' })
-    expect(html).toContain('href="/grammar/3#examples"')
+    expect(html).toContain('href="/grammar/3?back=%2Ferrata#examples"')
   })
 
   it('已处理的报告也能返回原题，便于核对是否真的修复', () => {
     const html = render({ ...base, status: 'resolved' })
     expect(html).toContain('返回原题')
-    expect(html).toContain('href="/grammar/3?quiz=1#quiz-12"')
+    expect(html).toContain('href="/grammar/3?quiz=1&amp;back=%2Ferrata#quiz-12"')
   })
 
   it('无法安全定位的报告不显示链接', () => {

@@ -1,3 +1,5 @@
+import {useLocation} from 'react-router-dom'
+import { authPath,safeReturnTo } from '@/router/returnTo'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -7,6 +9,8 @@ import { AuthPage } from './AuthPage'
 import styles from './AuthPage.module.css'
 
 export function ForgotPasswordPage() {
+  const missing=useLocation().state?.missingReset
+  const destination = safeReturnTo(new URLSearchParams(useLocation().search).get('returnTo'))
   const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
@@ -29,6 +33,7 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthPage title={t('auth.forgot.title')}>
+      {missing&&!success&&<p role="alert" className={styles.errorBox}>{t('auth.reset.missing')}</p>}
       {success ? (
         <div className={styles.successBox} role="status">
           {t('auth.forgot.success')}
@@ -61,7 +66,7 @@ export function ForgotPasswordPage() {
       )}
 
       <p className={styles.footer}>
-        <Link to="/login">{t('auth.forgot.backToLogin')}</Link>
+        <Link to={authPath('/login',destination)}>{t('auth.forgot.backToLogin')}</Link>
       </p>
     </AuthPage>
   )

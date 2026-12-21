@@ -16,8 +16,8 @@ describe('global lookup navigation', () => {
   it.each([
     ['/words/review', 'header'],
     ['/translation/practice', 'header'],
-    ['/lesson/1', 'nav'],
-    ['/notes/new', 'nav'],
+    ['/lesson/1', 'header'],
+    ['/notes/new', 'header'],
   ])('shows a lookup dialog button in the %s shell’s %s', (path, section) => {
     const html = renderToStaticMarkup(
       <I18nextProvider i18n={i18n}>
@@ -32,6 +32,7 @@ describe('global lookup navigation', () => {
 
     expect(navigation).toMatch(/<button\b[^>]*aria-haspopup="dialog"[^>]*>(?:(?!<\/button>).)*搜索<\/[^>]+>(?:<\/button>)?/)
     expect(navigation).not.toContain('href="/search"')
+    expect(html).not.toContain('coast-lookup')
     expect(html).toContain('<main')
     expect(html).toContain('Learning content')
   })

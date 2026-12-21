@@ -1,16 +1,16 @@
 .btn {
   padding: 4px 8px;
   font-size: 14px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--rule);
   border-radius: 3px;
-  background: #fff;
+  background: var(--paper);
   cursor: pointer;
   transition: background 0.15s;
   line-height: 1;
 }
 
 .btn:hover:not(:disabled) {
-  background: #f1f5f9;
+  background: var(--mist);
 }
 
 .btn:disabled {
@@ -19,17 +19,17 @@
 }
 
 .playing {
-  background: #dbeafe;
-  border-color: #93c5fd;
+  background: var(--soft);
+  border-color: var(--rule);
 }
 
 .error {
-  background: #fef2f2;
+  background: var(--color-error-light);
   border-color: #fca5a5;
 }
 
 .hasAudio {
-  background: #f0fdf4;
+  background: var(--soft);
   border-color: #86efac;
 }
 
@@ -38,10 +38,10 @@
 }
 
 .regenOk {
-  background: #eff6ff;
-  border-color: #93c5fd;
+  background: var(--soft);
+  border-color: var(--rule);
 }
 
 .regenOk:hover:not(:disabled) {
-  background: #dbeafe;
+  background: var(--soft);
 }

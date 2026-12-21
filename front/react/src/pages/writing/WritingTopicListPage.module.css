@@ -4,7 +4,7 @@
 .intro { color: var(--color-text-secondary); margin: var(--space-2) 0 var(--space-4); }
 .practiceLinks { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .startLink, .questionsLink { display: inline-flex; align-items: center; min-height: 44px; padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); font-size: var(--font-size-sm); font-weight: 700; text-decoration: none; }
-.startLink { background: var(--color-brand); color: #fff; }
+.startLink { background: var(--color-brand); color: var(--contrast); }
 .questionsLink { border: 1px solid var(--color-border); background: var(--color-bg-surface); color: var(--color-brand); }
 .questionsLink:hover { background: var(--color-brand-light); }
 .startLink:hover { background: var(--color-brand-hover); }

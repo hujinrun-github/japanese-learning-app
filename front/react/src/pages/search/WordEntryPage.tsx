@@ -1,3 +1,5 @@
+import {useInterfaceText} from '@/i18n/interfaceText'
+import {withBack} from '../study/library'
 import { StudySupplement, StudyExampleRows, useStudySupplement } from '@/components/studycontent/StudySupplement'
 import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { Link, useLocation, useParams } from 'react-router-dom'
@@ -35,6 +37,8 @@ export default function WordEntryPage() {
 }
 
 export function WordEntry({ word, contextualLookup = true, query }: { word: Word; contextualLookup?: boolean; query?: string | null }) {
+  const ui = useInterfaceText()
+
   const { t } = useTranslation()
   const supplement = useStudySupplement('word', word.id)
   const title = word.kanji_form || word.reading
@@ -49,8 +53,9 @@ export function WordEntry({ word, contextualLookup = true, query }: { word: Word
         <FavoriteButton target={{ kind: 'word', key: String(word.id) }} />
         <Badge level={word.jlpt_level} />
       </header>
+      <div className="coast-actions"><Link className="coast-primary" to={withBack('/words/review?word_id='+word.id,typeof window==='undefined'?'/search':new URLSearchParams(location.search).get('back')||window.location.pathname+window.location.search+window.location.hash)}>{ui('练这个词')}</Link></div>
       <button type="button" className={styles.audio} onClick={() => void speakWord(word.audio_url, word.reading || title)}>
-        <span aria-hidden="true">🔊</span> {t('search.pronunciation')}
+        <span aria-hidden="true"></span> {t('search.pronunciation')}
       </button>
       {traits.length > 0 && <p className={styles.partOfSpeech}>{traits.join(' · ')}</p>}
       <p className={styles.definition}>{word.meaning}</p>
@@ -78,7 +83,7 @@ export function WordEntry({ word, contextualLookup = true, query }: { word: Word
                   )}
                 </div>
                 <button type="button" className={styles.audio} aria-label={`${t('search.playExample')} ${index + 1}`}
-                  onClick={() => void speakExample(example.japanese)}>🔊</button>
+                  onClick={() => void speakExample(example.japanese)}>{t('search.pronunciation')}</button>
               </li>
             ))}
             <StudyExampleRows detail={supplement} />

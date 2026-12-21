@@ -9,7 +9,6 @@ interface TranslationSentence {
 }
 
 const DIRECTIONS = ['', 'cn2jp', 'jp2cn']
-const DIR_ICONS: Record<string, string> = { cn2jp: '🇨🇳→🇯🇵', jp2cn: '🇯🇵→🇨🇳' }
 const DIR_CSS: Record<string, string> = { cn2jp: 'adm-dirC2J', jp2cn: 'adm-dirJ2C' }
 const PAGE_SIZE = 20
 
@@ -96,14 +95,14 @@ export default function TranslationPage() {
                   <tr key={s.id}>
                     <td className="adm-id">{s.id}</td>
                     <td>{s.source_id}</td>
-                    <td><span className={`adm-typeBadge ${DIR_CSS[s.direction] || ''}`}>{DIR_ICONS[s.direction] || ''} {s.direction}</span></td>
+                    <td><span className={`adm-typeBadge ${DIR_CSS[s.direction] || ''}`}>{s.direction}</span></td>
                     <td className="adm-textCell" title={s.source_text}>{s.source_text}</td>
                     <td className="adm-textCell" title={s.reference_translation}>{s.reference_translation}</td>
                     <td className="adm-id">{s.position}</td>
                     <td className="adm-actions">
-                      <button onClick={() => openEdit(s)}>✏️ Edit</button>
-                      <button type="button" onClick={() => setLinking(s)}>🔗 Link entries</button>
-                      <button className="adm-btnDanger" onClick={() => handleDelete(s.id)}>🗑 Delete</button>
+                      <button onClick={() => openEdit(s)}>Edit</button>
+                      <button type="button" onClick={() => setLinking(s)}>Link entries</button>
+                      <button className="adm-btnDanger" onClick={() => handleDelete(s.id)}>Delete</button>
                     </td>
                   </tr>
                 ))

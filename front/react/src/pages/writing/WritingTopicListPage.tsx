@@ -44,7 +44,7 @@ export function WritingTopicCard({ topic }: { topic: WritingTopic }) {
           className={topic.practiced ? styles.statusPracticed : styles.statusUnpracticed}
           data-status={status}
         >
-          {topic.practiced ? '✅' : '📝'} {t(status === 'practiced' ? 'writing.practiced' : 'writing.unpracticed')}
+          {t(status === 'practiced' ? 'writing.practiced' : 'writing.unpracticed')}
         </span>
         <span className={styles.cardAction}>{t('writing.topicList.cardAction')}</span>
       </div>
@@ -117,7 +117,7 @@ export function WritingTopicListView({
           <Button variant="secondary" onClick={onRetry}>{t('writing.retry')}</Button>
         </div>
       ) : visible.length === 0 ? (
-        <EmptyState icon="📝" title={t('writing.noMatchingTopics')} description={t('writing.noMatchingTopicsDesc')} />
+        <EmptyState title={t('writing.noMatchingTopics')} description={t('writing.noMatchingTopicsDesc')} />
       ) : (
         <div className={styles.topicList}>
           {visible.map(topic => <WritingTopicCard key={topic.id} topic={topic} />)}

@@ -1,3 +1,5 @@
+import {useInterfaceText} from '@/i18n/interfaceText'
+import {Recall,useWork} from '../study/Practice'
 import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { DailyPracticeProgress } from '@/components/ui/DailyPracticeProgress'
 import { useDailyPracticeProgress } from '@/hooks/useDailyPracticeProgress'
@@ -33,6 +35,8 @@ function scoreColor(score: number) {
 }
 
 export function WritingQueuePage() {
+  const ui = useInterfaceText()
+
   const { t } = useTranslation()
   const { progress, refreshProgress } = useDailyPracticeProgress('writing')
   const [searchParams] = useSearchParams()
@@ -58,7 +62,8 @@ export function WritingQueuePage() {
   const [historyExpanded, setHistoryExpanded] = useState(false)
   const filteredTopics = filterWritingTopics(topics, level, practiceStatus)
   const topic = filteredTopics[currentIndex]
-  const answer = topic ? drafts[topic.id]?.[mode] ?? '' : ''
+  const work=useWork(topic?'writing:'+topic.id+':'+mode:'')
+  const answer = topic ? drafts[topic.id]?.[mode] ?? work.draft : ''
   const trimmedAnswer = answer.trim()
   const answerLength = Array.from(trimmedAnswer).length
   const canSubmit = answerLength > 0 && answerLength <= maxAnswerLength
@@ -91,11 +96,12 @@ export function WritingQueuePage() {
       }
       setDrafts(restored)
       setSavedDrafts(restored)
-      const resume = validDrafts.find(draft => available.some(item => item.id === draft.topic_id))
+      const resume = validDrafts.find(draft => (!requestedTopicID||draft.topic_id===requestedTopicID)&& available.some(item => item.id === draft.topic_id))
       const resumeIndex = resume ? available.findIndex(item => item.id === resume.topic_id) : -1
       const requestedIndex = findWritingTopicIndex(available, requestedTopicID)
       setCurrentIndex(requestedIndex >= 0 ? requestedIndex : (resumeIndex >= 0 ? resumeIndex : 0))
-      setMode(resume?.type ?? 'essay')
+      if(requestedTopicID&&requestedIndex<0){setTopics([]);setError('指定题目暂不可用，未切换话题。');return}
+      setMode(searchParams.get('type')==='sentence'?'sentence':resume?.type ?? 'essay')
       setDraftMessage(resume ? t('writing.draftRestored') : '')
     } catch (err) {
       if (signal?.aborted) return
@@ -152,11 +158,13 @@ export function WritingQueuePage() {
     setDraftError('')
     try {
       if (!(await saveCurrentDrafts())) return
+      if(work.store&&work.w?.Step!=='revise'){await work.act('revise',trimmedAnswer);return}
       const rec = await apiFetch<WritingRecord>('POST', `/api/v1/writing/topics/${topic.id}`, {
         type: mode,
         user_answer: trimmedAnswer,
       }, requests.current?.signal)
       setFeedback(rec)
+      await work.act('answer',trimmedAnswer)
       setDrafts(previous => ({ ...previous, [topic.id]: { ...previous[topic.id], [mode]: '' } }))
       setSavedDrafts(previous => ({ ...previous, [topic.id]: { ...previous[topic.id], [mode]: '' } }))
       setDraftMessage('')
@@ -278,7 +286,7 @@ export function WritingQueuePage() {
                     disabled={busy}
                     onClick={() => { setMode(option); setError(''); setDraftMessage('') }}
                   >
-                    <span aria-hidden="true">{option === 'essay' ? '📝' : '✏️'}</span>
+
                     {t(`writing.modes.${option}`)}
                   </Button>
                 ))}
@@ -294,9 +302,21 @@ export function WritingQueuePage() {
               itemKey={`${topic.id}:${mode}`}
               label={`${topic.title} — ${mode === 'essay' ? topic.essay_prompt : topic.sentence_prompt}`}
             />
-            {!feedback && (
+            {work.done&&<Recall w={work.w} again={()=>{setFeedback(null);void work.act('retry')}}/>}
+            {!feedback && !work.done && (
               <>
-                {mode === 'sentence' && <RemotePracticeKnowledgeLinks
+                <h3>{work.w?.Step==='revise'?ui('第二稿 · 检查时态、衔接与语气'):ui('初稿 · 先独立表达')}</h3>
+                {work.w?.Step==='revise'&&<p lang="ja">{ui('初稿')}　{work.w.Original}</p>}
+                {work.store&&work.w?.Step!=='revise'&&!work.w?.Aid&&<button type="button" disabled={work.busy} onClick={()=>{work.flush();void work.act('aid','写前提示')}}>{ui('查看写前提示')}</button>}
+                {(work.w?.Step==='revise'||work.w?.Aid)&&<aside className="coast-feedback">
+                  {work.w?.Aid&&<small>{ui('已使用写前提示')}</small>}
+                  <p>{topic.id==='weekend'?ui('核对时间、同行者和过去时。'):topic.id==='favorite-place'?ui('地点、能做的事和喜欢的理由都写了吗？'):ui('检查任务要求、时态和句子衔接。')}</p>
+                  {work.w?.Step==='revise'&&<>
+                    {['weekend','favorite-place'].includes(topic.id)&&<p>{ui('范例片段')}　<span lang="ja">{topic.id==='weekend'?'土曜日に友達と映画を見ました。':'静かに本が読めるので、駅前の図書館が好きです。'}</span></p>}
+                    <p>{ui('核对后可直接提交原稿，或修改后再提交。')}</p>
+                  </>}
+                </aside>}
+                {mode === 'sentence' && (work.w?.Step==='revise'||work.w?.Aid)&& <RemotePracticeKnowledgeLinks
                   path={`/api/v1/writing/topics/${encodeURIComponent(topic.id)}/knowledge-links?mode=sentence`} hints />}
                 <label className={styles.answerLabel} htmlFor="writing-answer">{t('writing.answerLabel')}</label>
                 <textarea
@@ -307,6 +327,7 @@ export function WritingQueuePage() {
                   value={answer}
                   onChange={(e) => {
                     const value = e.target.value
+                    work.change(value)
                     setDrafts((previous) => ({ ...previous, [topic.id]: { ...previous[topic.id], [mode]: value } }))
                     setDraftMessage('')
                   }}
@@ -321,7 +342,7 @@ export function WritingQueuePage() {
                       {t('writing.saveDraft')}
                     </Button>
                     <Button onClick={handleSubmit} loading={submitting} disabled={!canSubmit || savingDraft}>
-                      {t('writing.submit')}
+                      {work.store?(work.w?.Step==='revise'?ui('提交定稿'):ui('保存初稿，开始修改')):t('writing.submit')}
                     </Button>
                   </div>
                 </div>
@@ -407,9 +428,9 @@ export function WritingQueuePage() {
       ) : error ? (
         <Button onClick={() => void loadTopics()} variant="secondary">{t('writing.retry')}</Button>
       ) : filteredTopics.length === 0 ? (
-        <EmptyState icon="📝" title={t('writing.noMatchingTopics')} description={t('writing.noMatchingTopicsDesc')} />
+        <EmptyState title={t('writing.noMatchingTopics')} description={t('writing.noMatchingTopicsDesc')} />
       ) : (
-        <EmptyState icon="🎉" title={t('writing.done')} description={t('writing.doneDesc')} />
+        <EmptyState title={t('writing.done')} description={t('writing.doneDesc')} />
       )}
 
       {/* history */}
@@ -429,7 +450,7 @@ export function WritingQueuePage() {
               <Spinner size="sm" />
             </div>
           ) : records.length === 0 ? (
-            <EmptyState icon="✍️" title={t('writing.records.empty')} description="" />
+            <EmptyState title={t('writing.records.empty')} description="" />
           ) : (
             <div className={styles.recordList}>
               {records.map((rec) => (
@@ -439,6 +460,7 @@ export function WritingQueuePage() {
                     <span className={styles.recordDate}>{formatDate(rec.practiced_at)}</span>
                   </div>
                   <div className={styles.recordPrompt}>{rec.question}</div>
+                  {topics.filter(x=>rec.type!=='input'&&[x.essay_prompt,x.sentence_prompt,x.title,x.title+'\n'+(rec.type==='essay'?x.essay_prompt:x.sentence_prompt)].includes(rec.question)).map(x=><Link key={x.id} reloadDocument to={'/writing/practice?topic_id='+x.id+'&type='+rec.type}>{ui('重练原题')}</Link>)}
                   <div className={styles.recordAnswer} lang="ja">{rec.user_answer}</div>
                   <div className={styles.recordBottom}>
                     {rec.type === 'input' || rec.ai_feedback ? (

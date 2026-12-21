@@ -1,7 +1,9 @@
 package writing
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -60,6 +62,28 @@ func (h *WritingHandler) handleGetDailyQueue(w http.ResponseWriter, r *http.Requ
 	userID, ok := user.UserIDFromContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "ERR_UNAUTHORIZED", "unauthorized", "")
+		return
+	}
+
+	// A saved question must not depend on the random five-item daily selection.
+	if r.URL.Query().Has("question_id") {
+		id, err := strconv.ParseInt(r.URL.Query().Get("question_id"), 10, 64)
+		if err != nil || id <= 0 {
+			httputil.WriteError(w, http.StatusBadRequest, "ERR_BAD_REQUEST", "invalid question ID", "")
+			return
+		}
+		q, err := h.svc.GetPracticeQuestion(id)
+		if errors.Is(err, sql.ErrNoRows) {
+			httputil.WriteJSON(w, http.StatusOK, httputil.APIResponse{Data: []WritingQuestion{}})
+			return
+		}
+		if err != nil || q == nil {
+			httputil.WriteError(w, http.StatusInternalServerError, "ERR_INTERNAL", "failed to load writing question", "")
+			return
+		}
+		item := *q
+		item.ExpectedAnswer = ""
+		httputil.WriteJSON(w, http.StatusOK, httputil.APIResponse{Data: []WritingQuestion{item}})
 		return
 	}
 

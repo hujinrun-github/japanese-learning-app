@@ -12,7 +12,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--rule);
 }
 .results { max-height: min(300px, 35dvh); overflow-y: auto; overscroll-behavior: contain; }
 .entryLabel { display: flex; flex: 1 1 160px; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; overflow-wrap: anywhere; }

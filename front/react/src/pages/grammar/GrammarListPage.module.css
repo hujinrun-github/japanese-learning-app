@@ -6,24 +6,20 @@
 .tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); overflow-x: auto; padding-bottom: var(--space-1); }
 .tab { padding: var(--space-1) var(--space-4); border-radius: var(--radius-full); border: 1.5px solid var(--color-border); background: var(--color-bg-surface); color: var(--color-text-secondary); font-size: var(--font-size-sm); font-weight: 600; cursor: pointer; white-space: nowrap; transition: all var(--transition-fast); }
 .tab:hover { border-color: var(--color-brand); color: var(--color-brand); }
-.tabActive { background: var(--color-n5); border-color: var(--color-n5); color: #fff; }
-.tabs .tab:nth-child(2).tabActive { background: var(--color-n4); border-color: var(--color-n4); }
-.tabs .tab:nth-child(3).tabActive { background: var(--color-n3); border-color: var(--color-n3); color: #713f12; }
-.tabs .tab:nth-child(4).tabActive { background: var(--color-n2); border-color: var(--color-n2); }
-.tabs .tab:nth-child(5).tabActive { background: var(--color-n1); border-color: var(--color-n1); }
+.tabs .tabActive { background: var(--accent); border-color: var(--accent); color: var(--contrast); }
 
 /* Filter */
 .filterBar { display: flex; gap: var(--space-2); margin-bottom: var(--space-5); }
 .filterBtn { flex: 1; padding: var(--space-1) var(--space-2); border: 1.5px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-bg-surface); font-size: var(--font-size-xs); font-weight: 600; color: var(--color-text-secondary); cursor: pointer; transition: all var(--transition-fast); white-space: nowrap; }
 .filterBtn:hover { border-color: var(--color-brand); }
-.filterBtnActive { background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
+.filterBtnActive { background: var(--color-brand); border-color: var(--color-brand); color: var(--contrast); }
 
 /* Search mode — opened from a translation practice grammar tag */
 .searchBar { display: flex; gap: var(--space-2); margin-bottom: var(--space-3); }
 .searchInput { flex: 1; min-width: 0; padding: var(--space-2) var(--space-3); border: 1.5px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); color: var(--color-text); font-size: var(--font-size-sm); }
 .searchInput:focus-visible { outline: none; border-color: var(--color-brand); }
 .searchBtn, .clearBtn { padding: var(--space-2) var(--space-4); border: 1.5px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); color: var(--color-text-secondary); font-size: var(--font-size-sm); font-weight: 600; cursor: pointer; white-space: nowrap; }
-.searchBtn { background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
+.searchBtn { background: var(--color-brand); border-color: var(--color-brand); color: var(--contrast); }
 .searchBtn:hover, .clearBtn:hover { border-color: var(--color-brand); }
 .searchHint { font-size: var(--font-size-xs); color: var(--color-text-muted); margin: 0 0 var(--space-4) 0; }
 .noExactHint { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-relaxed); margin: 0 0 var(--space-3) 0; }
@@ -55,4 +51,9 @@
   .searchBar { flex-wrap: wrap; }
   .searchInput { flex: 1 1 100%; min-height: 44px; }
   .searchBtn, .clearBtn, .browseAllBtn { min-height: 44px; }
+}
+@media(max-width:590px) {
+ .tabs,.filterBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:8px}
+ .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .filterBar button,.tabs button {min-width:0;width:100%;padding-inline:4px}
 }

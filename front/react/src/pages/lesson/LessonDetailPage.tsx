@@ -1,3 +1,5 @@
+import { withBack } from '../study/library'
+import { ReadingPractice } from '../study/ReadingPractice'
 import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
@@ -13,9 +15,15 @@ import styles from './LessonPage.module.css'
 export function LessonDetailPage() {
   const { t } = useTranslation()
   const { id } = useParams()
-  const { state, hash } = useLocation()
+  const { state, hash, search } = useLocation()
+  const back = new URLSearchParams(search).get('back')
   const sentenceAnchor = /^#sentence-(?:0|[1-9]\d*)$/.test(hash) ? hash.slice(1) : null
-  const listSearch = typeof state?.lessonListSearch === 'string' ? state.lessonListSearch : ''
+  const listSearch =
+    typeof state?.lessonListSearch === 'string'
+      ? state.lessonListSearch
+      : back?.startsWith('/lesson?')
+        ? back.slice(8)
+        : ''
   const listLocation = { pathname: '/lesson', search: listSearch }
   const [lesson, setLesson] = useState<Lesson | null>(null)
   const [loading, setLoading] = useState(true)
@@ -44,7 +52,7 @@ export function LessonDetailPage() {
     }
   }, [id])
 
-  if (loading) {
+  if (loading || (!error && lesson && String(lesson.id) !== id)) {
     return (
       <div className={styles.page} style={{ display: 'flex', justifyContent: 'center', paddingTop: '80px' }}>
         <Spinner size="lg" />
@@ -73,12 +81,17 @@ export function LessonDetailPage() {
 
       <header className={styles.detailHeader}>
         <div>
-          <h1 className={styles.detailTitle} lang="ja">{lesson.title}</h1>
+          <h1 className={styles.detailTitle} lang="ja">
+            {lesson.title}
+          </h1>
+
           <div className={styles.detailMeta}>
             <Badge level={lesson.jlpt_level} size="sm" />
             <span className={styles.charCount}>{t('lesson.chars', { count: lesson.char_count })}</span>
             {lesson.tags?.map((tag) => (
-              <span key={tag} className={styles.tag}>{tag}</span>
+              <span key={tag} className={styles.tag}>
+                {tag}
+              </span>
             ))}
           </div>
         </div>
@@ -86,14 +99,24 @@ export function LessonDetailPage() {
           <FavoriteButton target={{ kind: 'lesson', key: String(lesson.id) }} />
           <ErrataButton key={lesson.id} module="lesson" itemKey={String(lesson.id)} label={lesson.title} />
           {lesson.shadowing_enabled && (
-            <Link className={styles.shadowingCta} to={`/lesson/${lesson.id}/shadowing`}>
+            <Link
+              className={styles.shadowingCta}
+              to={withBack('/lesson/' + lesson.id + '/shadowing', '/lesson/' + lesson.id + search + hash)}
+            >
               {t('lesson.reading.shadowing')}
             </Link>
           )}
         </div>
       </header>
 
-      <LessonReading key={`${lesson.id}:${sentenceAnchor ?? ''}`} lessonId={lesson.id} sentences={lesson.sentences} sentenceAnchor={sentenceAnchor} />
+      <ReadingPractice key={lesson.id + hash} lesson={lesson} anchor={sentenceAnchor}>
+        <LessonReading
+          key={`${lesson.id}:${sentenceAnchor ?? ''}`}
+          lessonId={lesson.id}
+          sentences={lesson.sentences}
+          sentenceAnchor={sentenceAnchor}
+        />
+      </ReadingPractice>
     </div>
   )
 }

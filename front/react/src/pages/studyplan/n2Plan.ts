@@ -60,3 +60,15 @@ export function createN2Plan(now = new Date()): StudyPlan {
     ],
   }
 }
+
+// Never turn an account's current level into an implicit exam choice.
+export function createLevelPlan(level:string,now=new Date()):StudyPlan{
+  const current=/^N[1-5]$/.test(level)?level:'N5'
+  const plan=createN2Plan(now)
+  const tasks=[
+    {id:'review-'+current,title:'到期词复习',description:'按到期情况复习，确认评级后计入目标。',path:'/words/review?level='+current,minutes:10,review_target:10},
+    {id:'grammar-'+current,title:'语法练习',description:'先观察句意，再独立作答。',path:'/grammar?level='+current,minutes:10,practice_target:2},
+    {id:'read-'+current,title:'阅读',description:'读一篇短文，回原文找依据。',path:'/lesson?level='+current,minutes:10}
+  ]
+  return {...plan,title:current+' 日常学习',time:'19:00',duration_minutes:30,time_slots:[{id:'practice',title:'日常练习',time:'19:00',duration_minutes:30,tasks}]}
+}

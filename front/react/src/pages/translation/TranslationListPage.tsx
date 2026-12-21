@@ -1,3 +1,5 @@
+import {useInterfaceText} from '@/i18n/interfaceText'
+import {useLookup} from '../search/useLookup'
 import { DailyPracticeProgress } from '@/components/ui/DailyPracticeProgress'
 import { useDailyPracticeProgress } from '@/hooks/useDailyPracticeProgress'
 import { useState, useEffect } from 'react'
@@ -10,14 +12,17 @@ import { Badge } from '@/components/ui/Badge'
 import type { TranslationSource } from '@/types/api'
 import styles from './TranslationListPage.module.css'
 
-export function TranslationListPage() {
+export function TranslationListPage({choose=false}:{choose?:boolean}={}) {
+  const ui = useInterfaceText()
+
   const { t } = useTranslation()
   const { progress } = useDailyPracticeProgress('translation')
   const navigate = useNavigate()
+  const {result:daily}=useLookup<{id:number}[]>('/api/v1/translation/queue')
   const [sources, setSources] = useState<TranslationSource[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [showImport, setShowImport] = useState(false)
+  const [showImport, setShowImport] = useState(choose)
   const [importTab, setImportTab] = useState<'paste' | 'url'>('paste')
   const [pasteContent, setPasteContent] = useState('')
   const [pasteTitle, setPasteTitle] = useState('')
@@ -33,6 +38,7 @@ export function TranslationListPage() {
     try {
       const data = await apiFetch<TranslationSource[]>('GET', '/api/v1/translation/sources')
       setSources(data ?? [])
+      setError('')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load sources')
     } finally {
@@ -90,29 +96,31 @@ export function TranslationListPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>翻訳練習</h1>
+      <h1 className={styles.title}>{t('nav.translation')}</h1>
       <div className={styles.progressRow}>
         <DailyPracticeProgress progress={progress} />
         <Link className={styles.settingsLink} to="/settings">{t('translation.levelSettings')}</Link>
       </div>
 
-      <div className={styles.cardRow}>
+      {!choose&&<div className={styles.cardRow}>
+        {daily.status==='ready'&&!!daily.data?.length&&
         <button className={styles.mainCard} onClick={() => navigate('/translation/practice?mode=daily')}>
-          <span className={styles.cardIcon}>📅</span>
+          <span>{daily.data.length} {ui('题')}</span>
           <span className={styles.cardLabel}>{t('translation.dailyPractice')}</span>
-        </button>
-        <button className={styles.mainCard} onClick={() => navigate('/translation/practice?mode=free')}>
-          <span className={styles.cardIcon}>📝</span>
-          <span className={styles.cardLabel}>自由练习</span>
-        </button>
-      </div>
+        </button>}
+        <button className={styles.mainCard} onClick={() => {setShowImport(!sources.length);document.getElementById('translation-sources')?.scrollIntoView({block:'center'})}}>
 
-      {error && <p className={styles.error}>{error}</p>}
+          <span className={styles.cardLabel}>{ui('自由练习')}</span>
+        </button>
+      </div>}
 
+      {error && <p role="alert" className={styles.error}>{error} <button onClick={fetchSources}>{ui('重试')}</button></p>}
+
+      <h2 id="translation-sources">{ui('选择翻译来源')}</h2>
       {loading ? (
         <div className={styles.center}><Spinner size="lg" /></div>
       ) : sources.length === 0 ? (
-        <EmptyState icon="📖" title="暂无翻译素材" description="点击下方按钮导入" />
+        <EmptyState title={ui('还没有翻译素材')} description={ui('粘贴日文或中文，导入后可选句练习。')} />
       ) : (
         <div className={styles.sourceList}>
           {sources.map(s => (
@@ -133,10 +141,10 @@ export function TranslationListPage() {
                 className={styles.deleteBtn}
                 onClick={() => { void handleDelete(s.id) }}
                 disabled={deleting === s.id}
-                title="删除素材"
+                title={ui('删除素材')}
                 aria-label={`删除素材 ${s.title}`}
               >
-                {deleting === s.id ? '…' : '🗑'}
+                {deleting === s.id ? '…' : t('common.delete')}
               </button>
             </article>
           ))}
@@ -144,7 +152,7 @@ export function TranslationListPage() {
       )}
 
       <button className={styles.importBtn} onClick={() => setShowImport(!showImport)}>
-        + 导入新素材
+        {ui('+ 导入新素材')}
       </button>
 
       {showImport && (
@@ -154,33 +162,33 @@ export function TranslationListPage() {
               className={`${styles.importTab} ${importTab === 'paste' ? styles.importTabActive : ''}`}
               onClick={() => setImportTab('paste')}
             >
-              粘贴文本
+              {ui('粘贴文本')}
             </button>
             <button
               className={`${styles.importTab} ${importTab === 'url' ? styles.importTabActive : ''}`}
               onClick={() => setImportTab('url')}
             >
-              输入 URL
+              {ui('输入 URL')}
             </button>
           </div>
 
           {importTab === 'paste' ? (
-            <div className={styles.importForm}>
+            <div className={styles.importForm}><p>{ui('导入的原文会加入共享题库，请勿粘贴私人信息。你的译文和草稿仅自己可见。')}</p>
               <input
                 className={styles.importInput}
-                placeholder="素材标题（可选）"
+                placeholder={ui('素材标题（可选）')}
                 value={pasteTitle}
                 onChange={e => setPasteTitle(e.target.value)}
               />
               <textarea
                 className={styles.importTextarea}
-                placeholder="粘贴日语或中文文本…"
+                placeholder={ui('粘贴日语或中文文本…')}
                 value={pasteContent}
                 onChange={e => setPasteContent(e.target.value)}
                 rows={8}
               />
               <button className={styles.submitBtn} onClick={handlePasteImport} disabled={importing || !pasteContent.trim()}>
-                {importing ? <Spinner size="sm" /> : '导入'}
+                {importing ? <Spinner size="sm" /> : ui('导入')}
               </button>
             </div>
           ) : (
@@ -192,7 +200,7 @@ export function TranslationListPage() {
                 onChange={e => setImportURL(e.target.value)}
               />
               <button className={styles.submitBtn} onClick={handleURLImport} disabled={importing || !importURL.trim()}>
-                {importing ? <Spinner size="sm" /> : '抓取并导入'}
+                {importing ? <Spinner size="sm" /> : ui('抓取并导入')}
               </button>
             </div>
           )}

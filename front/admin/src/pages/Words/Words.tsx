@@ -15,11 +15,10 @@ interface Word {
 
 const LEVELS = ['', 'N5', 'N4', 'N3', 'N2', 'N1']
 const VERB_TYPES = ['', '自动词', '他动词', '自他两用']
-const VERB_TYPE_LABEL: Record<string, string> = { '': '未标注', '自动词': '🟢 自动词', '他动词': '🔵 他动词', '自他两用': '🟣 自他两用' }
+const VERB_TYPE_LABEL: Record<string, string> = { '': '未标注', '自动词': '自动词', '他动词': '他动词', '自他两用': '自他两用' }
 const LVL_CSS: Record<string, string> = { N5: 'adm-lvlN5', N4: 'adm-lvlN4', N3: 'adm-lvlN3', N2: 'adm-lvlN2', N1: 'adm-lvlN1' }
 const PAGE_SIZE = 20
 
-const POS_ICON: Record<string, string> = { '動詞': '🔴', '名詞': '🔵', '形容詞': '🟡', '副詞': '🟣', '助詞': '⚪' }
 const POS_CSS: Record<string, string> = { '動詞': 'adm-tagVerb', '名詞': 'adm-tagNoun', '形容詞': 'adm-tagAdj', '副詞': 'adm-tagAdv' }
 
 const emptyForm = { kanji_form: '', reading: '', meaning: '', part_of_speech: '', jlpt_level: 'N5', examples: '[]', reading_type: '', verb_type: '', auto_fill: true, generate_examples: false }
@@ -69,8 +68,9 @@ export default function WordsPage() {
   async function handleSave() {
     setError('')
     try {
-      let examples = []
-      try { examples = JSON.parse(form.examples) } catch { examples = [] }
+      if (!form.kanji_form.trim()&&!form.reading.trim())throw Error('Enter a word or reading.')
+      const examples = JSON.parse(form.examples || '[]')
+      if (!Array.isArray(examples)) throw Error('Examples must be a JSON array.')
       const body = { ...form, examples }
       if (editing) { await adminFetch('PUT', `/words/${editing.id}`, body) }
       else { await adminFetch('POST', '/words', body) }
@@ -171,8 +171,8 @@ export default function WordsPage() {
         <input placeholder="Search kanji, reading, meaning..." value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearch()} />
         <button className="adm-btn" onClick={handleSearch}>Search</button>
         <button className="adm-btn" onClick={openCreate}>+ Add New</button>
-        <label className="adm-btnOutline">📥 Import<input type="file" accept=".json" onChange={handleImport} hidden /></label>
-        <label className="adm-ttsToggle"><input type="checkbox" checked={showTTSSettings} onChange={e => { setShowTTSSettings(e.target.checked); if (!e.target.checked) setTTSConfig(defaultTTSConfig) }} />🎙 Audio</label>
+        <label className="adm-btnOutline">Import<input type="file" accept=".json" onChange={handleImport} hidden /></label>
+        <label className="adm-ttsToggle"><input type="checkbox" checked={showTTSSettings} onChange={e => { setShowTTSSettings(e.target.checked); if (!e.target.checked) setTTSConfig(defaultTTSConfig) }} />Audio</label>
         {(showTTSSettings || selectedVisibleIds.length > 0) && <button className="adm-btnOutline" onClick={handleBatchAudio} disabled={batchingAudio || selectedVisibleIds.length === 0}>{batchingAudio ? 'Generating...' : `Regenerate Selected Audio (${selectedVisibleIds.length})`}</button>}
       </div>
       {showTTSSettings && <TTSConfigFields config={ttsConfig} onChange={setTTSConfig} showForce />}
@@ -196,21 +196,21 @@ export default function WordsPage() {
                           aria-label={`Select word ${w.kanji_form}`}
                         />
                       </td>
-                      <td style={{ textAlign: 'center', fontSize: '11px', color: '#b8b0a8', transition: 'transform 0.2s', transform: expandedId === w.id ? 'rotate(90deg)' : 'none' }}>
-                        ▶
+                      <td style={{ textAlign: 'center', fontSize: '11px', color:'var(--muted)', transition: 'transform 0.2s', transform: expandedId === w.id ? 'rotate(90deg)' : 'none' }}>
+                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M5 2l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2"/></svg>
                       </td>
                       <td className="adm-id">{w.id}</td>
                       <td className="adm-kanji">{w.kanji_form}</td>
                       <td className="adm-reading">{w.reading || '-'}</td>
                       <td className="adm-meaning" title={w.meaning}>{w.meaning}</td>
-                      <td><span className={`adm-tag ${POS_CSS[w.part_of_speech] || 'adm-tagOther'}`}>{POS_ICON[w.part_of_speech] || ''} {w.part_of_speech}</span>{w.verb_type && <span className="adm-tag adm-tagOther" style={{ marginLeft: 4 }}>{VERB_TYPE_LABEL[w.verb_type] || w.verb_type}</span>}</td>
+                      <td><span className={`adm-tag ${POS_CSS[w.part_of_speech] || 'adm-tagOther'}`}>{w.part_of_speech}</span>{w.verb_type && <span className="adm-tag adm-tagOther" style={{ marginLeft: 4 }}>{VERB_TYPE_LABEL[w.verb_type] || w.verb_type}</span>}</td>
                       <td><span className={`adm-levelBadge ${LVL_CSS[w.jlpt_level] || ''}`}>{w.jlpt_level}</span></td>
                       <td onClick={e => e.stopPropagation()}>
                         <AudioRegenButton text={w.reading} audioUrl={wordAudioPlaybackURL(w.audio_url)} module="word" wordId={w.id} onRegenerated={() => fetchItems()} />
                       </td>
                       <td className="adm-actions" onClick={e => e.stopPropagation()}>
-                        <button onClick={() => openEdit(w)}>✏️ Edit</button>
-                        <button className="adm-btnDanger" onClick={() => handleDelete(w.id)}>🗑 Delete</button>
+                        <button onClick={() => openEdit(w)}>Edit</button>
+                        <button className="adm-btnDanger" onClick={() => handleDelete(w.id)}>Delete</button>
                       </td>
                     </tr>
                     {/* Expandable examples row */}
@@ -218,11 +218,11 @@ export default function WordsPage() {
                       <tr key={`${w.id}-ex`} className="adm-expandedRow">
                         <td colSpan={10}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-                            <strong style={{ fontSize: '13px', color: '#4d4842' }}>📝 Examples</strong>
-                            <span style={{ fontSize: '11px', color: '#b8b0a8' }}>({w.examples?.length ?? 0} sentences)</span>
+                            <strong style={{ fontSize: '13px', color: '#4d4842' }}>Examples</strong>
+                            <span style={{ fontSize: '11px', color:'var(--muted)' }}>({w.examples?.length ?? 0} sentences)</span>
                           </div>
                           {!w.examples || w.examples.length === 0 ? (
-                            <p style={{ fontSize: '13px', color: '#b8b0a8', margin: 0 }}>No examples</p>
+                            <p style={{ fontSize: '13px', color:'var(--muted)', margin: 0 }}>No examples</p>
                           ) : (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                               {w.examples.map((ex, i) => (
@@ -232,7 +232,7 @@ export default function WordsPage() {
                                   border: '1px solid #e8e4e0',
                                 }}>
                                   <span style={{
-                                    fontSize: '11px', fontWeight: 700, color: '#b8b0a8',
+                                    fontSize: '11px', fontWeight: 700, color:'var(--muted)',
                                     minWidth: '22px', textAlign: 'center',
                                   }}>{i + 1}</span>
                                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -280,6 +280,7 @@ export default function WordsPage() {
           <label>Examples (JSON) <textarea value={form.examples} onChange={e => setForm({...form, examples: e.target.value})} rows={4} /></label>
           {!editing && <label className="adm-checkLabel"><input type="checkbox" checked={form.auto_fill} onChange={e => setForm({...form, auto_fill: e.target.checked})} />Auto-fill reading/POS (kagome)</label>}
           <label className="adm-checkLabel"><input type="checkbox" checked={form.generate_examples} onChange={e => setForm({...form, generate_examples: e.target.checked})} />Generate examples via AI (requires AI_API_KEY)</label>
+          {error&&<p className="adm-error" role="alert">{error}</p>}
           <button className="adm-saveBtn" onClick={handleSave}>Save</button>
         </div>
       </Modal>

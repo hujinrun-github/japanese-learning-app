@@ -386,3 +386,26 @@ func TestWordStoreListByLevelLoadsExamplesInBatch(t *testing.T) {
 		})
 	}
 }
+
+func TestConcurrentRetryRating(t *testing.T) {
+	db := newMigratedPostgresTestDB(t)
+	for _, s := range []string{"INSERT INTO users(id,email,password_hash) VALUES(1,'rate@sample.test','test')", "INSERT INTO words(id,kanji_form,reading,meaning,part_of_speech,jlpt_level) VALUES(1,'東口','ひがしぐち','东出口','名词','N5')"} {
+		if _, err := db.Exec(s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	service := word.NewWordService(newPostgresWordStoreForDB(db))
+	result := make(chan error, 4)
+	for i := 0; i < 4; i++ {
+		go func() { result <- service.SubmitRatingOnce(1, 1, word.RatingEasy, "one-request") }()
+	}
+	for i := 0; i < 4; i++ {
+		if err := <-result; err != nil {
+			t.Fatal(err)
+		}
+	}
+	var n int
+	if err := db.QueryRow("SELECT jsonb_array_length(review_history_json) FROM word_records WHERE user_id=1 AND word_id=1").Scan(&n); err != nil || n != 1 {
+		t.Fatalf("duplicated rating %d %v", n, err)
+	}
+}

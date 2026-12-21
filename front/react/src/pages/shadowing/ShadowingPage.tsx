@@ -1,3 +1,5 @@
+import {useInterfaceText} from '@/i18n/interfaceText'
+import { useWork,Recall } from '../study/Practice'
 import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -23,12 +25,18 @@ import { ScoreCard } from './ScoreCard'
 import styles from './ShadowingPage.module.css'
 
 export function ShadowingPage() {
+  const ui = useInterfaceText()
+
   const { id } = useParams()
   const mediaRef = useRef<HTMLMediaElement | null>(null)
   const progressTimeoutRef = useRef<number | null>(null)
   const loopCountRef = useRef(0)
   const loopSavingRef = useRef(false)
   const recorder = useWavRecorder()
+  const work=useWork('shadowing:'+id+':voice')
+  const [clipIndex,setClipIndex]=useState<number|null>(null)
+  const [missing,setMissing]=useState(false)
+  const closed=work.w?.Step==='revise'
 
   const [session, setSession] = useState<ShadowingSessionDTO | null>(null)
   const [currentSentenceIndex, setCurrentSentenceIndex] = useState<number | null>(null)
@@ -152,6 +160,7 @@ export function ShadowingPage() {
     const media = mediaRef.current
     const sentence = session?.lesson.sentences.find((item) => item.index === index)
     if (!media || !sentence) return
+    if (missing) { setCurrentSentenceIndex(sentence.index); return }
     media.currentTime = sentence.start_ms / 1000
     setCurrentSentenceIndex(sentence.index)
     scheduleProgressSave(sentence.index)
@@ -200,16 +209,12 @@ export function ShadowingPage() {
       if (!recorder.isRecording) {
         setEvaluation(null)
         setEvaluationError('')
+        setClipIndex(currentSentenceIndex)
         await recorder.start()
         return
       }
 
-      const recording = await recorder.stop()
-      const sentenceIndex = currentSentenceIndex
-      // Scoring is best-effort: a failed evaluation must not lose the practice
-      // attempt that feeds the existing progress / best_score logic.
-      await evaluateCurrentSentence(recording.blob, sentenceIndex)
-      await saveRecordAttempt(sentenceIndex)
+      await recorder.stop()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to record audio')
     }
@@ -332,7 +337,7 @@ export function ShadowingPage() {
     return (
       <div className={styles.page}>
         <Link className={styles.backLink} to={id ? `/lesson/${id}` : '/lesson'}>
-          返回课文
+          {ui('返回课文')}
         </Link>
         <p className={styles.error}>{error}</p>
       </div>
@@ -348,30 +353,32 @@ export function ShadowingPage() {
   return (
     <div className={styles.page}>
       <Link className={styles.backLink} to={`/lesson/${session.lesson.id}`}>
-        返回课文
+        {ui('返回课文')}
       </Link>
 
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>{media.kind === 'video' ? 'Video Shadowing' : 'Audio Shadowing'}</p>
+          <p className={styles.eyebrow}>{media.kind === 'video' ? ui('视频跟读') : ui('音频跟读')}</p>
           <h1 className={styles.title}>{session.lesson.title}</h1>
           <FavoriteButton target={{ kind: 'shadowing', key: String(session.lesson.id) }} />
           <ErrataButton module="shadowing" itemKey={String(session.lesson.id)} label={session.lesson.title} />
         </div>
         <div className={styles.progressPill}>
-          {session.completed_sentence_count}/{session.lesson.sentences.length} completed
+          {session.completed_sentence_count}/{session.lesson.sentences.length} {ui('已完成')}
         </div>
       </header>
 
       {error && <p className={styles.error}>{error}</p>}
       {notice && <p className={styles.notice}>{notice}</p>}
 
-      <section className={styles.playerCard}>
+      <section hidden={missing} className={styles.playerCard}>
         {media.kind === 'video' ? (
           <video
             ref={(node) => { mediaRef.current = node }}
+            hidden={missing}
             controls
             src={media.url}
+            onError={()=>setMissing(true)}
             onLoadedMetadata={handleLoadedMetadata}
             onRateChange={handleRateChange}
             onTimeUpdate={handleTimeUpdate}
@@ -379,8 +386,10 @@ export function ShadowingPage() {
         ) : (
           <audio
             ref={(node) => { mediaRef.current = node }}
+            hidden={missing}
             controls
             src={media.url}
+            onError={()=>setMissing(true)}
             onLoadedMetadata={handleLoadedMetadata}
             onRateChange={handleRateChange}
             onTimeUpdate={handleTimeUpdate}
@@ -388,8 +397,14 @@ export function ShadowingPage() {
         )}
       </section>
 
-      <section className={styles.currentCard}>
-        <div className={styles.currentLabel}>Current sentence</div>
+      {missing&&<div role="alert" className="coast-feedback"><p>{ui('原音暂不可用，保留本篇待练。')}</p><div className="coast-actions"><button onClick={()=>{setMissing(false);mediaRef.current?.load()}}>{ui('重试音频')}</button><Link to={'/lesson/'+id+'#sentence-'+(currentSentenceIndex??0)}>{ui('学习本篇原文')}</Link></div></div>}
+      {work.store && !missing && (work.done?<Recall w={work.w} again={()=>void work.act('retry')}/>:<div className="coast-actions">
+      {!closed?<button disabled={missing} onClick={()=>void work.act('revise','已跟读')}>{ui('跟读后遮住原文')}</button>:<>
+      <p>{ui('脱稿复述，可录音或自评。自评不计正式得分。')}</p>
+      <button disabled={missing} onClick={()=>void work.act('answer','自评 · 已复述')}>{ui('已复述')}</button>
+      <button onClick={()=>void work.act('answer','自评 · 需要再练')}>{ui('需要再练')}</button></>}</div>)}
+      <section hidden={closed} className={styles.currentCard}>
+        <div className={styles.currentLabel}>{ui('当前句')}</div>
         {sentence ? (
           <>
             <div className={styles.sentenceJa} lang="ja" data-dictionary-text>
@@ -417,22 +432,26 @@ export function ShadowingPage() {
         )}
       </section>
 
-      <section className={styles.controls} aria-label="Shadowing controls">
-        <button onClick={seekPrevious} disabled={currentSentenceIndex === null}>Previous</button>
-        <button onClick={replayCurrent} disabled={currentSentenceIndex === null}>Replay</button>
-        <button onClick={playSlow} disabled={currentSentenceIndex === null}>Slow 0.75x</button>
+      <section hidden={missing} className={styles.controls} data-state={recordButtonLabel(recorder.isRecording,evaluating)} aria-label={ui('跟读控制')}>
+        <button onClick={seekPrevious} disabled={currentSentenceIndex === null}>{ui('上一句')}</button>
+        <button onClick={replayCurrent} disabled={currentSentenceIndex === null}>{ui('重听')}</button>
+        <button onClick={playSlow} disabled={currentSentenceIndex === null}>{ui('慢放 0.75 倍')}</button>
         <button className={looping ? styles.activeButton : ''} onClick={toggleLoop} disabled={currentSentenceIndex === null}>
-          {looping ? `Looping ${loopCount}/${getConfiguredLoopCount(session)}` : 'Loop'}
+          {looping ? `Looping ${loopCount}/${getConfiguredLoopCount(session)}` : ui('循环')}
         </button>
-        <button onClick={toggleRecording} disabled={currentSentenceIndex === null || saving || evaluating}>
-          {recordButtonLabel(recorder.isRecording, evaluating)}
+        <button onClick={toggleRecording} disabled={missing || currentSentenceIndex === null || saving || evaluating}>
+          {ui(recorder.isRecording?'停止录音':evaluating?'正在评分…':'开始录音')}
         </button>
       </section>
 
-      <p className={styles.hint}>🎧 请戴耳机跟读，避免录到原音。录音会转成 16 kHz WAV 后评分。</p>
+      <p hidden={missing} className={styles.hint}>{ui('请戴耳机跟读。回放在本机完成，选择发送后才上传。')}</p>
+      {recorder.recording&&clipIndex!==null&&<section className="coast-block"><p>{ui('第')} {clipIndex+1} {ui('句 · 本机录音')}</p><audio controls src={recorder.recording.url}/>
+      <div className="coast-actions"><button disabled={evaluating||saving} onClick={()=>{if(recorder.recording)void evaluateCurrentSentence(recorder.recording.blob,clipIndex)}}>{ui('发送录音评分')}</button>
+      <button disabled={evaluating||saving||missing} onClick={()=>void saveRecordAttempt(clipIndex)}>{ui('保存本次自评')}</button>
+      <button onClick={()=>{recorder.reset();setEvaluation(null);setClipIndex(null)}}>{ui('删除录音')}</button></div></section>}
 
-      <label className={styles.scoreControl}>
-        Self score
+      <label hidden={missing||!recorder.recording} className={styles.scoreControl}>
+        {ui('自评')}
         <input
           type="number"
           min={0}
@@ -443,7 +462,7 @@ export function ShadowingPage() {
       </label>
 
       {recorder.error && <p className={styles.error}>{recorder.error}</p>}
-      {evaluating && <p className={styles.intro}>🎯 正在评分…</p>}
+      {evaluating && <p className={styles.intro}>{ui('正在评分…')}</p>}
       {evaluationError && <p className={styles.error}>{evaluationError}</p>}
       {!evaluating && (
         <ScoreCard
@@ -453,7 +472,7 @@ export function ShadowingPage() {
         />
       )}
 
-      <section className={styles.subtitleList} aria-label="Sentence subtitles">
+      <section hidden={closed} className={styles.subtitleList} aria-label="Sentence subtitles">
         {session.lesson.sentences.map((item) => {
           const isCurrent = item.index === currentSentenceIndex
           const isCompleted = completed.has(item.index)
@@ -467,7 +486,7 @@ export function ShadowingPage() {
               <span className={styles.subtitleText}>
                 {item.tokens.map((token) => token.surface).join('')}
               </span>
-              {isCompleted && <span className={styles.completedMark}>Done</span>}
+              {isCompleted && <span className={styles.completedMark}>{ui('已完成')}</span>}
             </button>
           )
         })}

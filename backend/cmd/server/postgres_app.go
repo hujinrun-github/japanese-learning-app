@@ -26,6 +26,7 @@ import (
 	"japanese-learning-app/internal/module/review"
 	"japanese-learning-app/internal/module/shadowing"
 	"japanese-learning-app/internal/module/speaking"
+	"japanese-learning-app/internal/module/study"
 	"japanese-learning-app/internal/module/studynotes"
 	"japanese-learning-app/internal/module/studyplan"
 	"japanese-learning-app/internal/module/summary"
@@ -174,6 +175,14 @@ func buildPostgresServerMux(ctx context.Context, cfg *config.Config, staticDir, 
 
 	protectedMux := http.NewServeMux()
 	studyPlanH.RegisterRoutes(protectedMux, mux)
+	if os.Getenv("STUDY_V2") != "off" {
+		studio, err := study.New(db, cfg.AppTimezone)
+		if err != nil {
+			cleanup()
+			return nil, nil, fmt.Errorf("study V2: %w", err)
+		}
+		studio.Register(protectedMux)
+	}
 	flowspace.NewHandler(flowspaceService).RegisterRoutes(protectedMux)
 	userH.RegisterProtectedRoutes(protectedMux)
 	studynotes.RegisterRoutes(protectedMux, studyNotes, cfg.AudioStorePath)
@@ -204,6 +213,7 @@ func buildPostgresServerMux(ctx context.Context, cfg *config.Config, staticDir, 
 	favorite.RegisterRoutes(protectedMux, pgdata.NewFavoriteStore(db))
 
 	authenticated := user.AuthMiddleware(cfg.JWTSecret, protectedMux)
+	mux.Handle("/api/v1/study", authenticated)
 	mux.Handle("/api/v1/study-plan", authenticated)
 	mux.Handle("/api/v1/study-plan/", authenticated)
 	mux.Handle("/api/v1/integrations/", authenticated)

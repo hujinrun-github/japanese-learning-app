@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from '@/api/client'
 import { Spinner } from '@/components/ui/Spinner'
@@ -11,10 +11,11 @@ const NOTE_TYPES: NoteType[] = ['word', 'grammar', 'sentence']
 export function NoteEditPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [type, setType] = useState<NoteType>('word')
+  const [params]=useSearchParams()
+  const [type, setType] = useState<NoteType>(params.has('source')?'sentence':'word')
   const [title, setTitle] = useState('')
-  const [content, setContent] = useState('')
-  const [sourceText, setSourceText] = useState('')
+  const [content, setContent] = useState(params.get('excerpt')||'')
+  const [sourceText, setSourceText] = useState(params.get('source')||'')
   const [tags, setTags] = useState<string[]>([])
   const [tagInput, setTagInput] = useState('')
   const [submitting, setSubmitting] = useState(false)

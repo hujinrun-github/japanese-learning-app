@@ -549,3 +549,28 @@ func scanWordRecord(scanner rowScanner) (*word.WordRecord, error) {
 
 	return &record, nil
 }
+
+// WithReviewLock serializes the history read and write for concurrent devices.
+func (s *WordStore) WithReviewLock(uid int64, fn func(word.WordStoreInterface) error) error {
+	db, ok := s.db.(*sql.DB)
+	if !ok {
+		return fn(s)
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		return fmt.Errorf("begin word review: %w", err)
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec("SELECT pg_advisory_xact_lock($1)", uid); err != nil {
+		return fmt.Errorf("lock word review: %w", err)
+	}
+	scoped := *s
+	scoped.db = tx
+	if err := fn(&scoped); err != nil {
+		return fmt.Errorf("apply word review: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit word review: %w", err)
+	}
+	return nil
+}

@@ -8,18 +8,18 @@
 }
 
 .success {
-  color: #166534;
+  color: var(--accent);
   font-size: 13px;
   margin: 0 0 14px;
   padding: 10px 16px;
-  background: #f0fdf4;
+  background: var(--soft);
   border: 1px solid #bbf7d0;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 .passwordHint {
   margin: 0;
-  color: #6b6560;
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -31,9 +31,9 @@
 }
 
 .passwordToggle {
-  border: 1px solid #d7ccc1;
+  border: 1px solid var(--rule);
   border-radius: 999px;
-  background: #fffaf2;
+  background: var(--color-warning-light);
   color: #6d4c41;
   font-size: 12px;
   font-weight: 700;
@@ -42,6 +42,6 @@
 }
 
 .passwordToggle:hover {
-  background: #fff3df;
+  background: var(--color-warning-light);
   border-color: #c9a27d;
 }

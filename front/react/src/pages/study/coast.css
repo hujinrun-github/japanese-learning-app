@@ -1,0 +1,534 @@
+@import '../../styles/coast.css';
+.coast {
+  min-height: 100dvh;
+  overflow-wrap: anywhere;
+}
+.coast-head {
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+.coast-head > div,
+.coast > main,
+.coast-focus {
+  width: min(calc(100% - 64px), 1120px);
+  margin-inline: auto;
+  position: relative;
+}
+.coast > main {
+  padding-block: 32px 88px;
+}
+.coast-head > div,
+.coast-line,
+.coast-focus,
+.coast-tools,
+.coast-head nav,
+.coast-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.coast-head > div,
+.coast-line,
+.coast-focus {
+  justify-content: space-between;
+  min-height: 72px;
+}
+.coast-line,
+.coast-actions {
+  flex-wrap: wrap;
+}
+.coast-head :is(a, button),
+.coast-dock a,
+.coast-focus a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--muted);
+  font-weight: 600;
+  padding-inline: 12px;
+  border-radius: 10px;
+}
+.coast-head nav a {
+  padding-inline: 20px;
+}
+.coast-head a.coast-brand {
+  padding-left: 0;
+  font-size: 19px;
+  color: var(--ink);
+  font-family: var(--font-family-base);
+}
+.coast nav a[aria-current],
+.coast-head :is(button, a):hover,
+.coast-menu a:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+.coast-scrim {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 18;
+}
+.coast-menu {
+  position: absolute;
+  right: 0;
+  top: 64px;
+  width: min(256px, 100%);
+  padding: 16px;
+  display: grid;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  box-shadow: 0 12px 38px #14383822;
+  border-radius: 16px;
+  z-index: 19;
+}
+.coast-menu a,
+.coast-menu button {
+  justify-content: flex-start;
+}
+.coast-dock {
+  display: none;
+}
+.coast-lookup {
+  position: fixed;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  right: 16px;
+  z-index: 9;
+}
+.coast-lookup button,
+.coast-focus .lookup {
+  border-radius: 10px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+.coast-lookup .lookup {
+  box-shadow: 0 3px 16px #1639421a;
+}
+.coast.focus .coast-lookup {
+  bottom: 16px;
+}
+.coast:focus-within:has(textarea:focus, input:focus) :is(.coast-dock, .coast-lookup) {
+  display: none;
+}
+.coast.focus > main,
+.coast-focus {
+  max-width: 680px;
+}
+.coast-focus {
+  border-bottom: 1px solid var(--rule);
+}
+.coast-focus a {
+  padding: 0;
+  color: var(--accent);
+}
+.coast .study {
+  background: none;
+  max-width: none;
+  padding: 0;
+  font-family: var(--font-family-base);
+  border-radius: 0;
+}
+.coast .study :is(h1, h2, h3) {
+  font-family: var(--font-family-base);
+}
+.coast .study :is([lang='ja'], .prompt) {
+  font-family: var(--mincho);
+}
+.coast-block .read-line {
+  display: block;
+  font-size: clamp(19px, 2vw, 23px);
+  line-height: 2;
+  color: var(--ink);
+  min-height: 44px;
+  padding: 4px;
+}
+.coast-block .read-line:hover {
+  background: var(--soft);
+}
+.coast .answers {
+  display: grid;
+  gap: 8px;
+}
+.coast .answers button {
+  justify-content: flex-start;
+  text-align: left;
+}
+.coast .answers button.coast-primary {
+  justify-content: center;
+}
+.coast .week {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  text-align: center;
+}
+.week span {
+  border-radius: 50%;
+  border: 1px solid var(--rule);
+  width: 32px;
+  aspect-ratio: 1;
+  line-height: 30px;
+}
+.week .attended {
+  color: var(--contrast);
+  background: var(--accent);
+}
+.week .current {
+  border-color: var(--accent);
+}
+.coast .coast-hero {
+  background: var(--soft);
+}
+.coast .coast-hero img {
+  mask-image: linear-gradient(to right, transparent, black 28%);
+}
+@media (max-width: 820px) {
+  .coast .coast-hero img {
+    mask-image: linear-gradient(to top, transparent, black 24%);
+  }
+}
+.coast .focus-look {
+  border: 1px solid var(--rule);
+  padding: 8px;
+  background: var(--paper);
+  color: var(--accent);
+}
+.coast .coast-focus > strong {
+  flex: 1;
+  text-align: center;
+}
+.coast .coast-focus :is(strong, a, button) {
+  font-size: 14px;
+}
+@media (max-width: 400px) {
+  .coast-focus .lookup span {
+    position: absolute;
+    clip-path: inset(100%);
+  }
+  .coast-focus .lookup {
+    min-width: 44px;
+  }
+}
+.coast .study section,
+.coast-block,
+.coast-feedback,
+.coast-alert {
+  border-radius: 16px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 24px;
+  box-shadow: none;
+  margin-block: 16px;
+}
+.coast .study :is(a, button, input, textarea),
+.coast-actions :is(a, button),
+.coast-alert button,
+.coast-block button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  max-width: 100%;
+  line-height: 1.5;
+}
+.coast-actions :is(a, button),
+.coast-alert button,
+.coast-block button {
+  background: var(--paper);
+  color: var(--accent);
+  font-weight: 600;
+  border: 1px solid var(--rule);
+}
+.coast .coast-primary,
+.coast-actions [aria-pressed='true'],
+.coast .study .main {
+  background: var(--accent);
+  color: var(--contrast);
+  border-color: transparent;
+}
+.coast .coast-primary,
+.coast .study .main {
+  min-height: 48px;
+  padding-inline: 24px;
+  font-weight: 600;
+}
+.coast button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.coast .coast-feedback {
+  border-left: 4px solid var(--accent);
+  background: var(--soft);
+}
+.coast-feedback p {
+  margin-block: 8px;
+  white-space: pre-wrap;
+}
+.coast-alert {
+  max-width: 680px;
+  margin: 24px auto;
+  color: var(--color-error);
+}
+.coast .study .coast-hero {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.coast-hero > div {
+  padding: 40px;
+  align-self: center;
+}
+.coast .coast-hero h2 {
+  font-size: clamp(26px, 3vw, 36px);
+  margin-block: 16px;
+}
+.coast-hero img {
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  object-fit: cover;
+}
+.coast-hero .main {
+  margin-top: 16px;
+}
+.coast-tiles,
+.coast-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.coast .study .coast-tiles a {
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 16px;
+  color: var(--ink);
+}
+.coast .coast-tiles a span {
+  font-size: 28px;
+  background: var(--soft);
+  color: var(--accent);
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+}
+.coast-tiles h3 {
+  margin: 0;
+}
+.coast-tiles small {
+  font-weight: 400;
+}
+.coast .study .coast-columns section section {
+  padding: 8px;
+  border: 0;
+  margin: 0;
+}
+.coast .coast-actions {
+  margin-block: 16px;
+}
+.coast .study .ink-input,
+.coast .ink-input {
+  font: 24px/1.6 var(--mincho);
+  border-color: var(--red);
+  caret-color: var(--red);
+  padding: 12px;
+}
+.coast :is(.coast-block, .coast-feedback) :is(h2, h3, p) {
+  margin-block: 12px;
+}
+.coast table {
+  border-collapse: collapse;
+}
+.coast th,
+.coast td {
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+  padding: 12px;
+}
+.coast :is(.coast-block, .coast-actions) :is(button, a):hover {
+  border-color: var(--accent);
+}
+.coast :is(input, textarea, select) {
+  font-size: 16px;
+}
+@media (max-width: 820px) {
+  .coast-head > div,
+  .coast > main,
+  .coast-focus {
+    width: calc(100% - 32px);
+  }
+  .coast-head > div,
+  .coast-focus {
+    min-height: 64px;
+  }
+  .coast > main {
+    padding-block: 16px calc(104px + env(safe-area-inset-bottom));
+  }
+  .coast.focus > main {
+    padding-bottom: max(80px, env(safe-area-inset-bottom));
+  }
+  .coast-head nav,
+  .coast-tools span {
+    display: none;
+  }
+  .coast-tools {
+    gap: 0;
+  }
+  .coast-dock {
+    position: fixed;
+    bottom: 0;
+    inset-inline: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: var(--paper);
+    border-top: 1px solid var(--rule);
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    z-index: 15;
+  }
+  .coast-dock a {
+    flex-direction: column;
+    gap: 4px;
+    min-height: 56px;
+    font-size: 13px;
+    padding-inline: 0;
+  }
+  .coast-tiles,
+  .coast-columns,
+  .coast .study .coast-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .coast .study section,
+  .coast-block,
+  .coast-feedback,
+  .coast .study .coast-tiles a {
+    padding: 16px;
+  }
+  .coast-hero img {
+    grid-row: 1;
+    min-height: 0;
+    max-height: 164px;
+    aspect-ratio: 2.4;
+  }
+  .coast-hero > div {
+    padding: 16px 24px 24px;
+  }
+  .coast-hero .main {
+    width: 100%;
+  }
+  .coast .study .cells {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .coast .study .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coast .study .coast-line {
+    gap: 0;
+  }
+  .coast .study .row {
+    gap: 8px;
+  }
+  .coast .study .line {
+    flex-wrap: wrap;
+  }
+  .coast .study .coast-line .row {
+    margin: 8px 0;
+  }
+  body:has(:is(input, textarea):focus) .coast-dock {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-height: 650px) and (max-width: 820px) {
+  .coast .today-desk > .coast-line {
+    min-height: 48px;
+  }
+  .coast .study .coast-hero img {
+    height: 80px;
+    object-position: center 58%;
+  }
+  .coast .study .coast-hero > div {
+    padding: 8px 16px 16px;
+  }
+  .coast .study .coast-hero :is(p, h2) {
+    margin-block: 8px;
+  }
+  .coast .study .coast-hero .main {
+    margin-top: 8px;
+  }
+}
+.coast :is(input, textarea) {
+  scroll-margin-block: 64px 96px;
+}
+.coast-hero small {
+  display: block;
+  text-wrap: balance;
+}
+@media (max-width: 440px) {
+  .coast.focus .study .cells,
+  .coast .study .cells {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .coast .study .cells button {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+  }
+  .coast .study .cells button small {
+    display: block;
+  }
+}
+.coast-focus .practice-language {
+  width: 60px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--accent);
+}
+@media (max-width: 440px) {
+  .coast .coast-focus {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .coast .coast-focus > strong {
+    font-size: 13px;
+    min-width: max-content;
+  }
+  .coast .coast-focus > a {
+    white-space: nowrap;
+    gap: 4px;
+    padding-inline: 2px;
+  }
+  .coast .coast-focus > .focus-look {
+    padding: 4px;
+  }
+}

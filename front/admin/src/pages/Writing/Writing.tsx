@@ -10,7 +10,6 @@ interface WritingQuestion {
 const LEVELS = ['', 'N5', 'N4', 'N3', 'N2', 'N1']
 const LVL_CSS: Record<string, string> = { N5: 'adm-lvlN5', N4: 'adm-lvlN4', N3: 'adm-lvlN3', N2: 'adm-lvlN2', N1: 'adm-lvlN1' }
 const TYPES = ['input', 'sentence']
-const TYPE_ICONS: Record<string, string> = { input: '⌨️', sentence: '📝' }
 const PAGE_SIZE = 20
 
 const emptyForm = { type: 'input', prompt: '', expected_answer: '', jlpt_level: 'N5', grammar_point_id: '' }
@@ -96,12 +95,12 @@ export default function WritingPage() {
         </select>
         <select value={type} onChange={e => { setType(e.target.value); setPage(1) }}>
           <option value="">All Types</option>
-          {TYPES.map(t => <option key={t} value={t}>{TYPE_ICONS[t]} {t}</option>)}
+          {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
         </select>
         <input placeholder="Search prompts..." value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearch()} />
         <button className="adm-btn" onClick={handleSearch}>Search</button>
         <button className="adm-btn" onClick={openCreate}>+ Add New</button>
-        <label className="adm-btnOutline">📥 Import<input type="file" accept=".json" onChange={handleImport} hidden /></label>
+        <label className="adm-btnOutline">Import<input type="file" accept=".json" onChange={handleImport} hidden /></label>
       </div>
       {error && <p className="adm-error">{error}</p>}
       {loading ? <p className="adm-loading">Loading writing questions...</p> : (
@@ -114,14 +113,14 @@ export default function WritingPage() {
                 items.map(q => (
                   <tr key={q.id}>
                     <td className="adm-id">{q.id}</td>
-                    <td><span className="adm-typeBadge">{TYPE_ICONS[q.type] || ''} {q.type}</span></td>
+                    <td><span className="adm-typeBadge">{q.type}</span></td>
                     <td className="adm-textCell" title={q.prompt}>{q.prompt}</td>
                     <td className="adm-textCell" title={q.expected_answer}>{q.expected_answer || '-'}</td>
                     <td><span className={`adm-levelBadge ${LVL_CSS[q.jlpt_level] || ''}`}>{q.jlpt_level}</span></td>
                     <td>{q.grammar_point_id ?? '-'}</td>
                     <td className="adm-actions">
-                      <button onClick={() => openEdit(q)}>✏️ Edit</button>
-                      <button className="adm-btnDanger" onClick={() => handleDelete(q.id)}>🗑 Delete</button>
+                      <button onClick={() => openEdit(q)}>Edit</button>
+                      <button className="adm-btnDanger" onClick={() => handleDelete(q.id)}>Delete</button>
                     </td>
                   </tr>
                 ))

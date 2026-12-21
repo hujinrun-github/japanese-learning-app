@@ -1,3 +1,4 @@
+import {withBack} from '../study/library'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APIError, apiFetch } from '@/api/client'
@@ -80,7 +81,7 @@ export function ErrataHistoryPage() {
       ) : (
         <>
           {data.items.length === 0 ? (
-            <EmptyState icon="📝" title={t('errata.history.empty')} description={t('errata.history.emptyDesc')} />
+            <EmptyState title={t('errata.history.empty')} description={t('errata.history.emptyDesc')} />
           ) : (
             <ul className={styles.list}>
               {data.items.map(report => (
@@ -110,7 +111,8 @@ export function ErrataReportCard({ report, onChanged }: { report: ErrataReport; 
   const { t, i18n } = useTranslation()
   const [mode, setMode] = useState<CardMode>('idle')
   const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: 'medium', timeStyle: 'short' })
-  const sourcePath = errataSourcePath(report)
+  const target=errataSourcePath(report)
+  const sourcePath=target&&withBack(report.module==='speaking'?'/speaking?material_id='+report.item_key.split(':')[0]:report.module==='translation'?'/translation/practice?sentence_id='+report.item_key.split(':')[0]:target,'/errata')
 
   return (
     <li className={styles.card}>
@@ -129,14 +131,14 @@ export function ErrataReportCard({ report, onChanged }: { report: ErrataReport; 
           {sourcePath && (
             <a className={styles.sourceLink} href={sourcePath} target="_blank" rel="noopener noreferrer"
               aria-label={`${t('errata.history.backToItem')} · ${report.item_label}`}>
-              ↩ {t('errata.history.backToItem')}
+              {t('errata.history.backToItem')}
             </a>
           )}
           {canEdit(report) ? (
             <>
-              <Button variant="ghost" size="sm" onClick={() => setMode('edit')}>✏️ {t('errata.history.edit')}</Button>
+              <Button variant="ghost" size="sm" onClick={() => setMode('edit')}>{t('errata.history.edit')}</Button>
               {canDelete(report) && (
-                <Button variant="ghost" size="sm" onClick={() => setMode('delete')}>🗑️ {t('errata.history.delete')}</Button>
+                <Button variant="ghost" size="sm" onClick={() => setMode('delete')}>{t('errata.history.delete')}</Button>
               )}
             </>
           ) : (

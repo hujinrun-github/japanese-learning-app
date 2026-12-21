@@ -480,7 +480,7 @@ export interface TranslationRecord {
 }
 
 // Mistake book (错题本)
-export type MistakeModule = 'word' | 'grammar' | 'writing' | 'translation'
+export type MistakeModule = 'study' | 'word' | 'grammar' | 'writing' | 'translation'
 export type MistakeStatus = 'unmastered' | 'mastered'
 
 export interface Mistake {

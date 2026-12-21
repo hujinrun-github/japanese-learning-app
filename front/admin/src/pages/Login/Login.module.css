@@ -4,13 +4,13 @@
   justify-content: center;
   min-height: 100dvh;
   padding: 16px;
-  background: #f1f5f9;
+  background: var(--mist);
 }
 
 .card {
-  background: #fff;
+  background: var(--paper);
   padding: 32px;
-  border-radius: 8px;
+  border-radius: 16px;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
   width: 360px;
   max-width: 90vw;
@@ -20,12 +20,12 @@
   margin: 0 0 20px;
   font-size: 20px;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--ink);
   text-align: center;
 }
 
 .error {
-  color: #ef4444;
+  color: var(--color-error);
   font-size: 13px;
   margin: 0 0 12px;
   text-align: center;
@@ -34,8 +34,8 @@
 .input {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
   font-size: 14px;
   box-sizing: border-box;
   outline: none;
@@ -43,7 +43,7 @@
 }
 
 .input:focus {
-  border-color: #60a5fa;
+  border-color: var(--accent);
 }
 
 .tokenField {
@@ -60,9 +60,9 @@
   right: 8px;
   transform: translateY(-50%);
   border: none;
-  background: #eff6ff;
-  color: #2563eb;
-  border-radius: 4px;
+  background: var(--soft);
+  color: var(--accent);
+  border-radius: 10px;
   padding: 5px 9px;
   font-size: 12px;
   font-weight: 600;
@@ -70,17 +70,17 @@
 }
 
 .tokenToggle:hover {
-  background: #dbeafe;
+  background: var(--soft);
 }
 
 .submitBtn {
   width: 100%;
   margin-top: 16px;
   padding: 10px 0;
-  background: #2563eb;
-  color: #fff;
+  background: var(--accent);
+  color: var(--contrast);
   border: none;
-  border-radius: 4px;
+  border-radius: 10px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -88,11 +88,11 @@
 }
 
 .submitBtn:hover {
-  background: #1d4ed8;
+  background: var(--accent);
 }
 
 .submitBtn:disabled {
-  background: #93c5fd;
+  background: var(--rule);
   cursor: not-allowed;
 }
 

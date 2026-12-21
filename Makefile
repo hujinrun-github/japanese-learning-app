@@ -170,3 +170,7 @@ japanese-study-plan: ## Preview which existing entries can receive Japanese vaul
 
 japanese-study-sync: ## Sync the Japanese vault into the configured PostgreSQL database
 	go run ./backend/cmd/appctl sync-japanese-study --apply
+
+.PHONY: test-study-browser
+test-study-browser: test-db ## Run the authenticated V2 journeys in local Chrome
+	REQUIRE_TEST_DATABASE=1 go test -tags studybrowser ./backend/cmd/server -run '^TestStudyBrowser(Home)?$$' -count=1 -v

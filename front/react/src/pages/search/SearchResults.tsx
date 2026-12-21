@@ -1,8 +1,10 @@
+import {withBack} from '../study/library'
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/Badge'
 import type { GrammarSearchResult, JLPTLevel, Word } from '@/types/api'
+import {grammarIntent} from '../grammar/intent'
 import { grammarSearchApiPath } from '@/pages/grammar/grammarSearch'
 import { useLookup } from './useLookup'
 import styles from './SearchPage.module.css'
@@ -27,6 +29,8 @@ export function SearchResults({ query, filter, onFilter, onOpenEntry }: SearchRe
   const wordLookup = useLookup<WordHit[]>(`/api/v1/words/search?q=${encodeURIComponent(query)}`)
   const grammarLookup = useLookup<GrammarSearchResult>(grammarSearchApiPath(query))
   const searchParams = new URLSearchParams({ q: query })
+  const back=typeof window!=='undefined'?new URLSearchParams(location.search).get('back'):null
+  if(back)searchParams.set('back',back)
   if (filter !== 'all') searchParams.set('type', filter)
 
   const wordCards = wordLookup.result.status === 'ready' ? wordLookup.result.data.map((word) => ({
@@ -41,10 +45,10 @@ export function SearchResults({ query, filter, onFilter, onOpenEntry }: SearchRe
   })) : []
   const grammarCards = grammarLookup.result.status === 'ready' ? grammarLookup.result.data.points.map((point) => ({
     id: point.id,
-    to: `/grammar/${point.id}`,
-    title: point.name,
-    meaning: point.meaning,
-    snippet: point.snippet,
+    to: withBack('/grammar/'+point.id,'/search?'+searchParams),
+    title: grammarIntent(point),
+    meaning: '进入练习或查看讲解',
+    snippet: undefined,
     level: point.jlpt_level,
   })) : []
 

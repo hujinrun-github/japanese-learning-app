@@ -1,3 +1,4 @@
+import { authPath } from '@/router/returnTo'
 import type { APIResponse } from '@/types/api'
 
 export class APIError extends Error {
@@ -81,7 +82,8 @@ export async function apiFetch<T>(
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       if (typeof window !== 'undefined') {
-        window.location.href = '/login'
+        const { pathname, search, hash } = window.location
+        window.location.href = authPath('/login', pathname + search + hash)
       }
     }
     throw new APIError(code, message, res.status, details)

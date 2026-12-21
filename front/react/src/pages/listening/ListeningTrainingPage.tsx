@@ -1,3 +1,5 @@
+import {useInterfaceText} from '@/i18n/interfaceText'
+import { withBack } from '../study/library'
 import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { useFavorites } from '@/pages/favorites/FavoritesProvider'
 import { useSourceAnchor } from '@/hooks/useSourceAnchor'
@@ -33,6 +35,8 @@ export function ListeningTrainingPage() {
 function ListeningTraining({ materialID, filters, favoriteSentence }: {
   materialID: number; filters: ReturnType<typeof getListeningFilters>; favoriteSentence: number | null
 }) {
+  const ui = useInterfaceText()
+
   const navigate = useNavigate()
   const favorites = useFavorites()
   const backPath = listeningPath(filters)
@@ -54,6 +58,10 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
   const [retry, setRetry] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [heard, setHeard] = useState<Set<number>>(new Set())
+  const [aided,setAided] = useState(false)
+  const [slowed,setSlowed]=useState<Set<number>>(new Set())
+  const lastSample=useRef<number>()
   const [mediaError, setMediaError] = useState('')
   const [busy, setBusy] = useState(false)
   const [nextStatus, setNextStatus] = useState<'idle' | 'loading' | 'empty' | 'error'>('idle')
@@ -91,6 +99,10 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
       positionRef.current = restored.positionMs
       lastSavedPosition.current = restored.positionMs
       setShowJapanese(false)
+      setAided(false)
+      setSlowed(new Set())
+      lastSample.current=undefined
+      setHeard(new Set())
       setShowChinese(false)
       setMediaError('')
       setSaveStatus('saved')
@@ -192,7 +204,7 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
   }
 
   async function submit(phase: ListeningPhase) {
-    if (!session || mutatingRef.current || !canSubmitAnswers(session.questions, stateRef.current.answers[phase])) return
+    if (!session || mediaError || !heard.has(-1) || mutatingRef.current || !canSubmitAnswers(session.questions, stateRef.current.answers[phase])) return
     mutatingRef.current = true
     setBusy(true)
     setError('')
@@ -206,7 +218,9 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
       })
       setSession((current) => current ? { ...current, attempts: [...current.attempts.filter((item) => item.phase !== phase), attempt] } : current)
       if (phase === 'blind') {
-        const next = { ...stateRef.current, stage: 'intensive' as const }
+        const firstError = attempt.results.find(r => !r.correct)
+        const next = { ...stateRef.current, stage: 'intensive' as const, sentenceIndex:firstError?.evidence_sentence_index ?? 0 }
+        positionRef.current = (sentenceBounds(session.lesson.sentences[next.sentenceIndex])?.start || 0)*1000
         const progress = await persist(next)
         publish(next)
         setSession((current) => current ? { ...current, progress } : current)
@@ -329,6 +343,33 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
   function onTimeUpdate() {
     const media = mediaRef.current
     if (!media || mutatingRef.current) return
+    const current = stateRef.current
+    if (!review && !media.paused && media.playbackRate < 1 && (current.stage === 'blind' || current.stage === 'retest') && !current.assisted[current.stage]) {
+      const next = { ...current, assisted: { ...current.assisted, [current.stage]: true } }
+      publish(next)
+      void persist(next).catch(() => undefined)
+    }
+    const covered = (start:number,end:number) => {
+      for (let i=0;i<media.played.length;i++) {
+        if(media.played.start(i)<=start+0.08 && media.played.end(i)>=end-0.08) return true
+      }
+      return false
+    }
+    const from=lastSample.current
+    lastSample.current=media.currentTime
+    if(from!==undefined&&!media.seeking&&media.playbackRate<1&&media.currentTime>from&&covered(from,media.currentTime)){
+      const played=(session?.lesson.sentences||[]).filter(line=>{
+        const b=sentenceBounds(line)
+        return b && Math.min(media.currentTime,b.end)-Math.max(from,b.start)>.015
+      }).map(line=>line.index)
+      if(played.some(i=>!slowed.has(i)))setSlowed(previous=>new Set([...previous,...played]))
+    }
+    const heardNow = (session?.lesson.sentences || []).filter(s => {
+      const b=sentenceBounds(s)
+      return b && covered(b.start,b.end)
+    }).map(s=>s.index)
+    if(covered(0,media.duration)) heardNow.push(-1)
+    if(heardNow.some(i=>!heard.has(i))) setHeard(new Set([...heard,...heardNow]))
     const range = rangeRef.current
     if (range && !media.paused && media.currentTime >= range.end) {
       if (loopRef.current) media.currentTime = range.start
@@ -349,8 +390,8 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
   useSourceAnchor(favoriteSentence === null ? null : `listening-sentence-${favoriteSentence}`,
     !loading && review?.stage === 'intensive')
 
-  if (loading) return <div className={styles.page}><div className={styles.loading}><Spinner /><span>正在恢复听力训练…</span></div></div>
-  if (!session) return <div className={styles.page}><Link to={backPath}>返回听力库</Link><div className={styles.error} role="alert"><p>{error}</p><Button onClick={() => setRetry((value) => value + 1)}>重试加载</Button></div></div>
+  if (loading) return <div className={styles.page}><div className={styles.loading}><Spinner /><span>{ui('正在恢复听力训练…')}</span></div></div>
+  if (!session) return <div className={styles.page}><Link to={backPath}>{ui('返回听力库')}</Link><div className={styles.error} role="alert"><p>{error}</p><Button onClick={() => setRetry((value) => value + 1)}>{ui('重试加载')}</Button></div></div>
 
   const { lesson, questions, attempts } = session
   const bookmarkCount = favorites?.status === 'ready'
@@ -396,9 +437,9 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
   }
 
   return <div className={styles.page}>
-    <div className={styles.practiceNav}><Link to={backPath}>返回听力库</Link><span className={styles.muted} role="status">{saveStatus === 'saving' ? '正在保存…' : saveStatus === 'failed' ? '保存失败' : '进度已保存'}</span></div>
-    <header className={styles.header}><div><p className={styles.eyebrow}>🎧 教材精听</p><h1 lang="ja">{lesson.title}</h1></div><div className={styles.sentenceActions}><Badge level={lesson.jlpt_level} /><FavoriteButton target={{ kind: 'listening', key: String(materialID) }} /></div></header>
-    <nav className={styles.stepNav} aria-label="训练步骤" aria-describedby={stepHint ? 'listening-step-hint' : undefined}>
+    <div className={styles.practiceNav}><Link to={backPath}>{ui('返回听力库')}</Link><span className={styles.muted} role="status">{saveStatus === 'saving' ? ui('正在保存…') : saveStatus === 'failed' ? ui('保存失败') : ui('进度已保存')}</span></div>
+    <header className={styles.header}><div><p className={styles.eyebrow}>{ui('教材精听')}</p><h1 lang="ja">{lesson.title}</h1></div><div className={styles.sentenceActions}><Badge level={lesson.jlpt_level} /><FavoriteButton target={{ kind: 'listening', key: String(materialID) }} /></div></header>
+    <nav className={styles.stepNav} aria-label={ui('训练步骤')} aria-describedby={stepHint ? 'listening-step-hint' : undefined}>
       <ol className={styles.steps}>{stages.map((item, index) => <li key={item}>
         <button
           type="button"
@@ -412,18 +453,20 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
       </li>)}</ol>
       {stepHint && <p id="listening-step-hint" className={styles.muted}>{stepHint}</p>}
     </nav>
-    {error && <div className={styles.error} role="alert">{error}<p>请重试刚才的操作，或重新加载已保存进度。</p><button className={styles.secondaryButton} type="button" onClick={() => setRetry((value) => value + 1)}>重新加载已保存进度</button></div>}
-    {saveStatus === 'failed' && <div className={styles.error} role="alert">最新进度尚未保存。<Button variant="secondary" onClick={() => { void persist().catch(() => undefined) }}>重试保存</Button></div>}
+    {error && <div className={styles.error} role="alert">{error}<p>{ui('请重试刚才的操作，或重新加载已保存进度。')}</p><button className={styles.secondaryButton} type="button" onClick={() => setRetry((value) => value + 1)}>{ui('重新加载已保存进度')}</button></div>}
+    {saveStatus === 'failed' && <div className={styles.error} role="alert">{ui('最新进度尚未保存。')}<Button variant="secondary" onClick={() => { void persist().catch(() => undefined) }}>{ui('重试保存')}</Button></div>}
 
-    {stage !== 'completed' && <section className={styles.playerPanel} aria-label="听力播放器">
-      <div><h2>{STAGE_LABELS[stage]} · {audioSourceLabel(session.audio_source)}</h2><p className={styles.muted}>{intensive ? '选择一句，反复听清楚；日文和中文可以分别打开。' : '先不看文本，听完整段音频，再回答理解题。可重听，本训练不计为 JLPT 模考。'}</p></div>
-      {mediaURL ? <audio key={`${stage}:${mediaURL}`} ref={mediaRef} controls preload="metadata" src={mediaURL} aria-label="教材听力音频"
+    {stage !== 'completed' && <section className={styles.playerPanel} aria-label={ui('听力播放器')}>
+      <div><h2>{STAGE_LABELS[stage]} · {audioSourceLabel(session.audio_source)}</h2><p className={styles.muted}>{intensive ? ui('选择一句，反复听清楚；日文和中文可以分别打开。') : ui('先不看文本，听完整段音频，再回答理解题。可重听，本训练不计为 JLPT 模考。')}</p></div>
+      {mediaURL ? <audio hidden={!!mediaError} key={`${stage}:${mediaURL}`} ref={mediaRef} controls preload="metadata" src={mediaURL} aria-label={ui('教材听力音频')}
         onLoadedMetadata={({ currentTarget: media }) => {
-          if (!review) media.currentTime = positionRef.current / 1000
+          setHeard(new Set())
+          if (!review && intensive) media.currentTime = positionRef.current / 1000
           media.playbackRate = rate
         }}
         onTimeUpdate={onTimeUpdate}
-        onPlay={({ currentTarget }) => syncSentencePlayback(currentTarget)}
+        onPlay={({ currentTarget }) => {lastSample.current=currentTarget.currentTime;syncSentencePlayback(currentTarget)}}
+        onSeeking={()=>{lastSample.current=undefined}}
         onPause={({ currentTarget: media }) => {
           syncSentencePlayback(media)
           if (!review && !mutatingRef.current && media.paused) {
@@ -432,6 +475,7 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
           }
         }}
         onEnded={({ currentTarget: media }) => {
+          onTimeUpdate()
           const range = rangeRef.current
           if (range && loopRef.current) {
             media.currentTime = range.start
@@ -441,6 +485,7 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
           }
         }}
         onSeeked={({ currentTarget: media }) => {
+          lastSample.current=media.currentTime
           const range = rangeRef.current
           if (range && (media.currentTime < range.start - 0.01 || media.currentTime > range.end + 0.01)) {
             stopSentenceLoop()
@@ -451,91 +496,91 @@ function ListeningTraining({ materialID, filters, favoriteSentence }: {
         }}
         onRateChange={() => {
           const playbackRate = mediaRef.current?.playbackRate ?? 1
+          lastSample.current=mediaRef.current?.currentTime
           setRate(playbackRate)
-          const current = stateRef.current
-          if (!review && !mutatingRef.current && playbackRate < 1 && (current.stage === 'blind' || current.stage === 'retest') && !current.assisted[current.stage]) {
-            const next = { ...current, assisted: { ...current.assisted, [current.stage]: true } }
-            publish(next)
-            void persist(next).catch(() => undefined)
-          }
         }}
         onError={() => {
           stopSentenceLoop()
-          setMediaError('音频无法加载，请重试；若持续失败，请通过教材勘误反馈。')
-        }} /> : <p className={styles.error}>这篇教材暂无可用音频，暂时无法训练。</p>}
-      {mediaError && <div className={styles.error} role="alert"><p>{mediaError}</p><button className={styles.secondaryButton} type="button" onClick={() => { setMediaError(''); mediaRef.current?.load() }}>重试音频</button></div>}
-      {intensive && <div className={styles.playerTools}>
-        <label>播放速度 <select aria-label="播放速度" value={rate} onChange={(event) => { const next = Number(event.target.value); setRate(next); if (mediaRef.current) mediaRef.current.playbackRate = next }}>{[0.75, 1, 1.25].map((value) => <option key={value} value={value}>{value}×</option>)}</select></label>
-        <button className={styles.secondaryButton} type="button" aria-pressed={looping} disabled={!aligned} onClick={() => { loopRef.current = !looping; setLooping(!looping); if (!looping && currentSentence) playSentence(currentSentence.index) }}>🔁 单句循环{looping ? '：开' : '：关'}</button>
-        <button className={styles.secondaryButton} type="button" onClick={() => { stopSentenceLoop(); if (mediaRef.current) { mediaRef.current.currentTime = 0; void mediaRef.current.play().catch((error: unknown) => { if (shouldReportPlaybackError(error)) setMediaError('音频播放失败') }) } }}>▶️ 播放整段</button>
+          setMediaError(ui('音频无法加载，请重试或查看原文。'))
+        }} /> : <p className={styles.error}>{ui('这篇教材暂无可用音频，暂时无法训练。')}</p>}
+      {(mediaError || !mediaURL) && <div className={styles.error} role="alert"><p>{mediaError||ui('本篇缺少音频。')} {ui('保留第')} {sentenceIndex+1} {ui('句，听力待练。阅读原文不记为听力完成。')}</p>
+      <div className="coast-actions"><Link to={withBack('/lesson/'+materialID+'#sentence-'+sentenceIndex,location.pathname+location.search)}>{ui('学习本篇原文')}</Link>
+      <Link to={backPath}>{ui('选择其他材料')}</Link></div><button className={styles.secondaryButton} type="button" onClick={() => { if(!mediaURL){setRetry(n=>n+1);return} setMediaError(''); mediaRef.current?.load() }}>{ui('重试音频')}</button></div>}
+      {intensive && !mediaError && !!mediaURL && <div className={styles.playerTools}>
+        <label>{ui('播放速度')} <select aria-label={ui('播放速度')} value={rate} onChange={(event) => { const next = Number(event.target.value); setRate(next); if (mediaRef.current) mediaRef.current.playbackRate = next }}>{[0.75, 1, 1.25].map((value) => <option key={value} value={value}>{value}×</option>)}</select></label>
+        <button className={styles.secondaryButton} type="button" aria-pressed={looping} disabled={!aligned} onClick={() => { loopRef.current = !looping; setLooping(!looping); if (!looping && currentSentence) playSentence(currentSentence.index) }}>{ui('单句循环')}{looping ? ui('：开') : ui('：关')}</button>
+        <button className={styles.secondaryButton} type="button" onClick={() => { stopSentenceLoop(); if (mediaRef.current) { mediaRef.current.currentTime = 0; void mediaRef.current.play().catch((error: unknown) => { if (shouldReportPlaybackError(error)) setMediaError('音频播放失败') }) } }}>{ui('播放整段')}</button>
       </div>}
     </section>}
 
-    {(stage === 'blind' || stage === 'retest') && <section aria-label="听力理解题">
-      {baselineNeeded ? <div className={styles.empty}><h2>理解题已就绪</h2><p>先完成本轮首次盲听，再进行精听后的复测。</p><Button loading={busy} onClick={() => selectStep('blind')}>开始盲听理解</Button></div> : (trainingReady || result) ? <>
-        <ListeningQuestions questions={questions} answers={exercise.answers[phase]} result={result} knowledgeLinks={knowledge?.questions} disabled={busy || !!review} onAnswer={chooseAnswer} />
+    {(stage === 'blind' || stage === 'retest') && <section aria-label={ui('听力理解题')}>
+      {baselineNeeded ? <div className={styles.empty}><h2>{ui('理解题已就绪')}</h2><p>{ui('先完成本轮首次盲听，再进行精听后的复测。')}</p><Button loading={busy} onClick={() => selectStep('blind')}>{ui('开始盲听理解')}</Button></div> : (trainingReady || result) ? <>
+        <ListeningQuestions questions={questions} answers={exercise.answers[phase]} result={result} knowledgeLinks={knowledge?.questions} disabled={busy || !!review||!!mediaError||!mediaURL} onAnswer={chooseAnswer} />
         <div className={styles.actions}>{result
-          ? (stage === 'blind' ? <Button loading={busy} onClick={() => selectStep('intensive')}>进入逐句精听</Button>
-            : completed ? <Button onClick={() => selectStep('completed')}>查看训练结果</Button>
-            : <Button loading={busy} onClick={() => { void finish() }}>完成训练，安排复习</Button>)
-          : <Button disabled={!!review || !mediaURL || !canSubmitAnswers(questions, exercise.answers[phase])} loading={busy} onClick={() => { void submit(phase) }}>{stage === 'blind' ? '提交理解题，进入精听' : '提交复测答案'}</Button>}</div>
-      </> : <div className={styles.empty}><h2>{questions.length === 0 ? '这篇素材暂未配置理解题' : '这篇素材暂未具备完整训练条件'}</h2><p>可以逐句精听和收藏，音频、时间轴和理解题就绪后可进行完整测评。</p><Button loading={busy} disabled={stepAction('intensive') === 'locked'} onClick={() => selectStep('intensive')}>开始精听</Button></div>}
+          ? (stage === 'blind' ? <Button loading={busy} onClick={() => selectStep('intensive')}>{ui('进入逐句精听')}</Button>
+            : completed ? <Button onClick={() => selectStep('completed')}>{ui('查看训练结果')}</Button>
+            : <Button disabled={!mediaURL || !!mediaError} loading={busy} onClick={() => { void finish() }}>{ui('完成训练，安排复习')}</Button>)
+          : <Button disabled={!!review || !mediaURL || !!mediaError || !heard.has(-1) || !canSubmitAnswers(questions, exercise.answers[phase])} loading={busy} onClick={() => { void submit(phase) }}>{stage === 'blind' ? ui('提交理解题，进入精听') : ui('提交复测答案')}</Button>}</div>
+      </> : <div className={styles.empty}><h2>{questions.length === 0 ? ui('这篇素材暂未配置理解题') : ui('这篇素材暂未具备完整训练条件')}</h2><p>{ui('可以逐句精听和收藏，音频、时间轴和理解题就绪后可进行完整测评。')}</p><Button loading={busy} disabled={stepAction('intensive') === 'locked'} onClick={() => selectStep('intensive')}>{ui('开始精听')}</Button></div>}
     </section>}
 
-    {intensive && <section className={styles.intensivePanel} aria-label="逐句精听">
-      <div className={styles.sectionHeading}><h2>逐句突破</h2><span className={styles.muted}>已收藏 {bookmarkCount} 句</span></div>
+    {intensive && <section className={styles.intensivePanel} aria-label={ui('逐句精听')}>
+      <div className={styles.sectionHeading}><h2>{ui('逐句突破')}</h2><span className={styles.muted}>{ui('已收藏')} {bookmarkCount} {ui('句')}</span></div>
+      {!mediaError&&!!mediaURL&&blind?.results.filter(r=>!r.correct).map(r=><button className={styles.secondaryButton} key={r.question_id} onClick={()=>playSentence(r.evidence_sentence_index)}>{ui('重听错项 · 第')} {r.evidence_sentence_index+1} {ui('句')}</button>)}
       <PracticeKnowledgeLinks links={knowledge?.material} />
-      <div className={styles.textToggles}><button type="button" aria-pressed={showJapanese} onClick={() => setShowJapanese(!showJapanese)}>{showJapanese ? '隐藏' : '显示'}日文</button><button type="button" aria-pressed={showChinese} onClick={() => setShowChinese(!showChinese)}>{showChinese ? '隐藏' : '显示'}中文</button></div>
+      <div className={styles.textToggles}><button type="button" aria-pressed={showJapanese} onClick={() => {setAided(true);setShowJapanese(!showJapanese)}}>{showJapanese ? ui('隐藏') : ui('显示')}{ui('日文')}</button><button type="button" aria-pressed={showChinese} onClick={() => setShowChinese(!showChinese)}>{showChinese ? ui('隐藏') : ui('显示')}{ui('中文')}</button></div>
       <div className={styles.sentences}>{lesson.sentences.map((sentence) => {
         const bounds = sentenceBounds(sentence)
         const selected = sentence.index === sentenceIndex
         const playback = sentencePlayback?.index === sentence.index ? sentencePlayback : null
         const japanese = sentence.tokens.map((token) => token.surface).join('')
         return <article key={sentence.index} id={`listening-sentence-${sentence.index}`} tabIndex={-1} className={selected ? styles.activeSentence : styles.sentence}>
-          <div className={styles.sentenceHeader}><strong>第 {sentence.index + 1} 句</strong><FavoriteButton target={{ kind: 'listening_sentence', key: `${materialID}:${sentence.index}` }} /></div>
-          {showJapanese ? <p lang="ja" className={styles.japanese} data-dictionary-text>{japanese}</p> : <p className={styles.hiddenText}>日文已隐藏，先试着听一遍</p>}
-          {showChinese && <p className={styles.translation}>{sentence.chinese || '暂无中文译文'}</p>}
+          <div className={styles.sentenceHeader}><strong>{ui('第')} {sentence.index + 1} {ui('句')}</strong><FavoriteButton target={{ kind: 'listening_sentence', key: `${materialID}:${sentence.index}` }} /></div>
+          {showJapanese ? <p lang="ja" className={styles.japanese} data-dictionary-text>{japanese}</p> : <p className={styles.hiddenText}>{ui('日文已隐藏，先试着听一遍')}</p>}
+          {showChinese && <p className={styles.translation}>{sentence.chinese || ui('暂无中文译文')}</p>}
           {showJapanese && <PracticeKnowledgeLinks links={knowledge?.sentences?.[sentence.index]} />}
-          <ListeningSentenceDictation key={session.progress.cycle} sentence={sentence} reference={japanese} hasMedia={!!mediaURL}>
-            <button type="button" disabled={!bounds || !mediaURL} onClick={() => toggleSentencePlayback(sentence.index)}>
-              {playback && !playback.slow ? playback.paused ? '▶️ 继续播放' : '⏸️ 暂停这句' : '▶️ 播放这句'}
+          <ListeningSentenceDictation key={session.progress.cycle} sentence={sentence} reference={japanese} hasMedia={!!mediaURL&&!mediaError} materialID={materialID} heard={heard.has(sentence.index)} aided={aided||showJapanese} slowed={slowed.has(sentence.index)}>
+            <button type="button" hidden={!!mediaError||!mediaURL} disabled={!bounds || !mediaURL||!!mediaError} onClick={() => toggleSentencePlayback(sentence.index)}>
+              {playback && !playback.slow ? playback.paused ? ui('继续播放') : ui('暂停这句') : ui('播放这句')}
             </button>
-            <button type="button" disabled={!bounds || !mediaURL} onClick={() => toggleSentencePlayback(sentence.index, true)}>
-              {playback?.slow ? playback.paused ? '🐢 继续慢听' : '⏸️ 暂停慢听' : '🐢 0.75× 慢听'}
+            <button type="button" hidden={!!mediaError||!mediaURL} disabled={!bounds || !mediaURL||!!mediaError} onClick={() => toggleSentencePlayback(sentence.index, true)}>
+              {playback?.slow ? playback.paused ? ui('继续慢听') : ui('暂停慢听') : ui('0.75× 慢听')}
             </button>
             {showJapanese && japanese.trim() && <DictionaryButton text={japanese} />}
-            {!bounds && <small>时间轴待补充，可使用整段音频</small>}
+            {!bounds && <small>{ui('时间轴待补充，可使用整段音频')}</small>}
           </ListeningSentenceDictation>
         </article>
       })}</div>
-      {blind && <div className={styles.baseline}><h3>首次理解：{blind.correct_count}/{blind.total} 题</h3><ListeningQuestions questions={questions} answers={{}} result={blind} knowledgeLinks={knowledge?.questions} onAnswer={() => undefined} onEvidence={(index) => playSentence(index)} /></div>}
-      {baselineNeeded && <p className={styles.muted}>补做本轮首次理解题后即可复测。</p>}
+      {blind && <div className={styles.baseline}><h3>{ui('首次理解：')}{blind.correct_count}/{blind.total} {ui('题')}</h3><ListeningQuestions questions={questions} answers={{}} result={blind} knowledgeLinks={knowledge?.questions} onAnswer={() => undefined} onEvidence={(index) => playSentence(index)} /></div>}
+      {baselineNeeded && <p className={styles.muted}>{ui('补做本轮首次理解题后即可复测。')}</p>}
       {!trainingReady && <p className={styles.muted}>{unavailableHint}</p>}
-      <div className={styles.actions}>{baselineNeeded ? <Button loading={busy} onClick={() => selectStep('blind')}>补做首次理解题</Button>
-        : stepAction('retest') !== 'locked' ? <Button loading={busy} onClick={() => selectStep('retest')}>{retest ? '查看复测答案' : review ? '返回复测' : '关掉文本，开始复测'}</Button>
-        : <Button loading={busy} variant="secondary" onClick={() => { void persist().then(() => navigate(backPath)).catch(() => undefined) }}>保存精听进度，返回素材库</Button>}</div>
+      <div className={styles.actions}>{baselineNeeded ? <Button loading={busy} onClick={() => selectStep('blind')}>{ui('补做首次理解题')}</Button>
+        : stepAction('retest') !== 'locked' ? <Button loading={busy} onClick={() => selectStep('retest')}>{retest ? ui('查看复测答案') : review ? ui('返回复测') : ui('关掉文本，开始复测')}</Button>
+        : <Button loading={busy} variant="secondary" onClick={() => { void persist().then(() => navigate(backPath)).catch(() => undefined) }}>{ui('保存精听进度，返回素材库')}</Button>}</div>
     </section>}
 
     {stage === 'completed' && <section className={styles.resultPanel}>
-      {completed && <p className={styles.eyebrow}>✅ 本轮训练已完成</p>}
-      <h2>{completed ? '把听懂的内容留住' : '训练结果'}</h2>
-      <div className={styles.scoreGrid}><Score label="首次理解" attempt={blind} /><Score label="关文本复测" attempt={retest} /><div><span>难句收藏</span><strong>{bookmarkCount}<small> 句</small></strong></div></div>
-      {completed && <p>下次复习：<strong>{formatDueDate(session.progress.due_at)}</strong>。复习时会重新盲听，再检查是否真正听懂。</p>}
-      <p className={styles.muted}>本训练允许重听；首次结果指第一次作答。复测使用同一材料与题目，结果反映本篇掌握情况。{blind?.assisted || retest?.assisted ? '本轮使用过慢放辅助。' : ''}</p>
+      {completed && <p className={styles.eyebrow}>{ui('本轮训练已完成')}</p>}
+      <h2>{completed ? ui('把听懂的内容留住') : ui('训练结果')}</h2>
+      <div className={styles.scoreGrid}><Score label={ui('首次理解')} attempt={blind} /><Score label={ui('关文本复测')} attempt={retest} /><div><span>{ui('难句收藏')}</span><strong>{bookmarkCount}<small> {ui('句')}</small></strong></div></div>
+      {completed && <p>{ui('下次复习：')}<strong>{formatDueDate(session.progress.due_at)}</strong>{ui('。复习时会重新盲听，再检查是否真正听懂。')}</p>}
+      <p className={styles.muted}>{ui('本训练允许重听；首次结果指第一次作答。复测使用同一材料与题目，结果反映本篇掌握情况。')}{blind?.assisted || retest?.assisted ? ui('本轮使用过慢放辅助。') : ''}</p>
       {retest && <ListeningQuestions questions={questions} answers={{}} result={retest} knowledgeLinks={knowledge?.questions} onAnswer={() => undefined} />}
-      {completed && nextStatus === 'empty' && <p className={styles.muted} role="status">当前范围暂无可开始的未练习素材。</p>}
-      {completed && nextStatus === 'error' && <p className={styles.error} role="alert">暂时无法加载下一篇，请重试。</p>}
+      {completed && nextStatus === 'empty' && <p className={styles.muted} role="status">{ui('当前范围暂无可开始的未练习素材。')}</p>}
+      {completed && nextStatus === 'error' && <p className={styles.error} role="alert">{ui('暂时无法加载下一篇，请重试。')}</p>}
       <div className={styles.actions}>{completed ? <>
-        <Button variant="secondary" loading={busy} disabled={nextStatus === 'loading'} onClick={() => { void restart() }}>再练一轮</Button>
-        {nextStatus === 'empty' ? <Link className={styles.secondaryButton} to={backPath}>返回听力库</Link>
-          : <Button disabled={busy} loading={nextStatus === 'loading'} onClick={() => { void openNextMaterial() }}>{nextStatus === 'error' ? '重试加载下一篇' : '下一篇未练习'}</Button>}
-      </> : <Button loading={busy} onClick={() => { void finish() }}>完成训练，安排复习</Button>}</div>
+        <Button variant="secondary" loading={busy} disabled={nextStatus === 'loading'} onClick={() => { void restart() }}>{ui('再练一轮')}</Button>
+        {nextStatus === 'empty' ? <Link className={styles.secondaryButton} to={backPath}>{ui('返回听力库')}</Link>
+          : <Button disabled={busy} loading={nextStatus === 'loading'} onClick={() => { void openNextMaterial() }}>{nextStatus === 'error' ? ui('重试加载下一篇') : ui('下一篇未练习')}</Button>}
+      </> : <Button disabled={!mediaURL || !!mediaError} loading={busy} onClick={() => { void finish() }}>{ui('完成训练，安排复习')}</Button>}</div>
     </section>}
-    <footer className={styles.practiceFooter}><Link to={`/lesson/${lesson.id}`}>📚 查看课文</Link>{lesson.shadowing_enabled && <Link to={`/lesson/${lesson.id}/shadowing`}>🎙️ 进入跟读练习</Link>}<span className={styles.muted}>听力训练与口语评分分别记录</span></footer>
+    <footer className={styles.practiceFooter}><Link to={`/lesson/${lesson.id}`}> {ui('查看课文')}</Link>{lesson.shadowing_enabled && <Link to={`/lesson/${lesson.id}/shadowing`}>{ui('进入跟读练习')}</Link>}<span className={styles.muted}>{ui('听力训练与口语评分分别记录')}</span></footer>
   </div>
 }
 
 function Score({ label, attempt }: { label: string; attempt?: ListeningAttempt }) {
-  return <div><span>{label}</span><strong>{attempt ? `${attempt.correct_count}/${attempt.total}` : '—'}<small> 题</small></strong></div>
+  const ui = useInterfaceText()
+
+  return <div><span>{label}</span><strong>{attempt ? `${attempt.correct_count}/${attempt.total}` : '—'}<small> {ui('题')}</small></strong></div>
 }
 function message(error: unknown, fallback: string) { return error instanceof Error ? error.message : fallback }

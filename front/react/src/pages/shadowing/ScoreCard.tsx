@@ -28,8 +28,8 @@ function AdviceItem({ item }: { item: EvaluationIssue }) {
           )}
         </div>
       )}
-      <p className={styles.issueMessage}>💡 {item.message_zh}</p>
-      {item.action_zh && <p className={styles.issueAction}>👉 {item.action_zh}</p>}
+      <p className={styles.issueMessage}>{item.message_zh}</p>
+      {item.action_zh && <p className={styles.issueAction}>{item.action_zh}</p>}
     </div>
   )
 }
@@ -46,7 +46,7 @@ export function ScoreCard({ result, recordingURL, onRetry }: ScoreCardProps) {
   return (
     <section className={styles.card} aria-label="本次跟读评分">
       <header className={styles.header}>
-        <h2 className={styles.title}>🎯 本次跟读评分</h2>
+        <h2 className={styles.title}>本次跟读评分</h2>
         {scoreable && result.partial && (
           <span className={styles.partialBadge}>部分维度暂无数据</span>
         )}
@@ -83,14 +83,14 @@ export function ScoreCard({ result, recordingURL, onRetry }: ScoreCardProps) {
         </>
       ) : (
         <div className={styles.unscorable}>
-          <p className={styles.reason}>⚠️ {unscorableMessage(result.unscorable_code ?? '')}</p>
+          <p className={styles.reason}>{unscorableMessage(result.unscorable_code ?? '')}</p>
           <p className={styles.hint}>本次不显示分数，按下面的建议调整后再录一次。</p>
         </div>
       )}
 
       {advice.length > 0 && (
         <div className={styles.advice}>
-          <h3 className={styles.adviceTitle}>📋 下一步这样改</h3>
+          <h3 className={styles.adviceTitle}>下一步这样改</h3>
           {advice.map((item) => <AdviceItem key={item.type} item={item} />)}
         </div>
       )}
@@ -103,14 +103,14 @@ export function ScoreCard({ result, recordingURL, onRetry }: ScoreCardProps) {
 
       {recordingURL && (
         <div className={styles.playback}>
-          <span className={styles.playbackLabel}>🎧 我的录音</span>
+          <span className={styles.playbackLabel}>我的录音</span>
           <audio controls src={recordingURL} />
         </div>
       )}
 
       {onRetry && (
         <button type="button" className={styles.retry} onClick={onRetry}>
-          🔁 再录一次
+          再录一次
         </button>
       )}
     </section>

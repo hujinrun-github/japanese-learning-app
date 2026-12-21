@@ -77,32 +77,7 @@ func (h *Handler) readCheckIns(ctx context.Context, uid int64, month string) (Mo
 	// Actual practice histories retain the date of learning; updated_at can also
 	// change on a bookmark or preference update and must not create a check-in.
 	// Count a word/grammar point once per day even if it was practiced repeatedly.
-	rows, err := h.db.QueryContext(ctx, `WITH practice AS (
-		SELECT DISTINCT (NULLIF(ev->>'reviewed_at','')::timestamptz AT TIME ZONE $4)::date AS study_date,
-			'word:' || r.word_id AS item
-		FROM word_records r CROSS JOIN LATERAL jsonb_array_elements(
-			CASE WHEN jsonb_typeof(r.review_history_json)='array' THEN r.review_history_json ELSE '[]'::jsonb END) ev
-		WHERE r.user_id=$1 AND NULLIF(ev->>'reviewed_at','')::timestamptz >= $2
-			AND NULLIF(ev->>'reviewed_at','')::timestamptz < $3
-		UNION ALL
-		SELECT DISTINCT (NULLIF(ev->>'attempted_at','')::timestamptz AT TIME ZONE $4)::date,
-			'grammar:' || r.grammar_point_id
-		FROM grammar_records r CROSS JOIN LATERAL jsonb_array_elements(
-			CASE WHEN jsonb_typeof(r.quiz_history_json)='array' THEN r.quiz_history_json ELSE '[]'::jsonb END) ev
-		WHERE r.user_id=$1 AND NULLIF(ev->>'attempted_at','')::timestamptz >= $2
-			AND NULLIF(ev->>'attempted_at','')::timestamptz < $3
-		UNION ALL
-		SELECT (practiced_at AT TIME ZONE $4)::date, 'speaking:' || id FROM speaking_records
-		WHERE user_id=$1 AND practiced_at >= $2 AND practiced_at < $3
-		UNION ALL
-		SELECT (practiced_at AT TIME ZONE $4)::date, 'writing:' || id FROM writing_records
-		WHERE user_id=$1 AND practiced_at >= $2 AND practiced_at < $3
-		UNION ALL
-		SELECT (practiced_at AT TIME ZONE $4)::date, 'translation:' || id FROM translation_records
-		WHERE user_id=$1 AND practiced_at >= $2 AND practiced_at < $3
-		UNION ALL
-		SELECT (created_at AT TIME ZONE $4)::date, 'listening:' || id FROM listening_attempts
-		WHERE user_id=$1 AND phase='retest' AND created_at >= $2 AND created_at < $3
+	rows, err := h.db.QueryContext(ctx, practiceSQL+`
 		UNION ALL
 		SELECT c.study_date, 'task:' || c.slot_id || ':' || c.task_id
 		FROM study_plan_task_completions c LEFT JOIN study_plans p ON p.user_id=c.user_id
@@ -139,4 +114,58 @@ func (h *Handler) readCheckIns(ctx context.Context, uid int64, month string) (Mo
 		}
 	}
 	return result, nil
+}
+
+// PracticeDates excludes manual calendar marks. A submitted extra exercise is
+// a practice day even when its result is excluded from the formal denominator.
+const practiceSQL = `WITH practice AS (
+		SELECT DISTINCT (NULLIF(ev->>'reviewed_at','')::timestamptz AT TIME ZONE $4)::date AS study_date,
+			'word:' || r.word_id AS item
+		FROM word_records r CROSS JOIN LATERAL jsonb_array_elements(
+			CASE WHEN jsonb_typeof(r.review_history_json)='array' THEN r.review_history_json ELSE '[]'::jsonb END) ev
+		WHERE r.user_id=$1 AND NULLIF(ev->>'reviewed_at','')::timestamptz >= $2
+			AND NULLIF(ev->>'reviewed_at','')::timestamptz < $3
+		UNION ALL
+		SELECT DISTINCT (NULLIF(ev->>'attempted_at','')::timestamptz AT TIME ZONE $4)::date,
+			'grammar:' || r.grammar_point_id
+		FROM grammar_records r CROSS JOIN LATERAL jsonb_array_elements(
+			CASE WHEN jsonb_typeof(r.quiz_history_json)='array' THEN r.quiz_history_json ELSE '[]'::jsonb END) ev
+		WHERE r.user_id=$1 AND NULLIF(ev->>'attempted_at','')::timestamptz >= $2
+			AND NULLIF(ev->>'attempted_at','')::timestamptz < $3
+		UNION ALL
+		SELECT (practiced_at AT TIME ZONE $4)::date, 'speaking:' || id FROM speaking_records
+		WHERE user_id=$1 AND practiced_at >= $2 AND practiced_at < $3
+		UNION ALL
+		SELECT (practiced_at AT TIME ZONE $4)::date, 'writing:' || id FROM writing_records
+		WHERE user_id=$1 AND practiced_at >= $2 AND practiced_at < $3
+		UNION ALL
+		SELECT (practiced_at AT TIME ZONE $4)::date, 'translation:' || id FROM translation_records
+		WHERE user_id=$1 AND practiced_at >= $2 AND practiced_at < $3
+		UNION ALL
+		SELECT (created_at AT TIME ZONE $4)::date, 'listening:' || id FROM listening_attempts
+		WHERE user_id=$1 AND phase='retest' AND created_at >= $2 AND created_at < $3
+ UNION ALL
+ SELECT day,'study:'||item FROM study_attempts
+ WHERE user_id=$1 AND day>=($2 AT TIME ZONE $4)::date AND day<($3 AT TIME ZONE $4)::date
+ AND result->>'Result'<>'观察'`
+
+func PracticeDates(ctx context.Context, tx *sql.Tx, uid int64, now time.Time) ([]string, error) {
+	end := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, now.Location())
+	rows, err := tx.QueryContext(ctx, practiceSQL+`) SELECT DISTINCT study_date::text FROM practice ORDER BY 1 DESC LIMIT 30`, uid, time.Unix(0, 0), end, now.Location().String())
+	if err != nil {
+		return nil, fmt.Errorf("read practice dates: %w", err)
+	}
+	defer rows.Close()
+	days := []string{}
+	for rows.Next() {
+		var d string
+		if err := rows.Scan(&d); err != nil {
+			return nil, fmt.Errorf("scan date: %w", err)
+		}
+		days = append(days, d)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate dates: %w", err)
+	}
+	return days, nil
 }

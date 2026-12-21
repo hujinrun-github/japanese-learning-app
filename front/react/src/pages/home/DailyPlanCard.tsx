@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { dailyItemPath } from '@/pages/studyplan/practiceTask'
+import { ReviewSummary } from '@/components/studyplan/ReviewSummary'
 import { Spinner } from '@/components/ui/Spinner'
 import type { DailyPlan, DailyPlanItem, DailyPlanItemStatus, DailyPlanModuleKey } from '@/types/api'
 import { isPlanComplete, pickNextPlanItem } from './dailyPlan'
@@ -79,7 +81,7 @@ export function DailyPlanCard({ plan, loading }: DailyPlanCardProps) {
       </ul>
 
       {nextItem ? (
-        <Link to={nextItem.path} className={styles.primaryAction}>
+        <Link to={dailyItemPath(nextItem)} className={styles.primaryAction}>
           {t('home.dailyPlan.continueNext', { module: t(MODULE_META[nextItem.key].labelKey) })}
           <span aria-hidden="true">→</span>
         </Link>
@@ -94,7 +96,7 @@ function DailyPlanRow({ item }: { item: DailyPlanItem }) {
 
   return (
     <li>
-      <Link to={item.path} className={`${styles.row} ${STATUS_CLASS[item.status]}`}>
+      <Link to={dailyItemPath(item)} className={`${styles.row} ${STATUS_CLASS[item.status]}`}>
         <span className={styles.icon} aria-hidden="true">{meta.icon}</span>
 
         <span className={styles.body}>
@@ -102,7 +104,7 @@ function DailyPlanRow({ item }: { item: DailyPlanItem }) {
           <small>
             {t('home.todayProgress', { completed: item.completed, goal: item.goal })}
             {item.status === 'done' ? '' : ` · ${t('home.dailyPlan.remaining', { count: item.remaining })}`}
-            {item.due_count > 0 ? ` · ${t('home.dailyPlan.due', { count: item.due_count })}` : ''}
+            {item.key === 'word' ? <> · <ReviewSummary goal={item.goal} completed={item.completed} due={item.due_count} /></> : item.due_count > 0 ? ` · ${t('home.dailyPlan.due', { count: item.due_count })}` : ''}
           </small>
         </span>
 

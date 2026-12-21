@@ -1,3 +1,6 @@
+import {useInterfaceText} from '@/i18n/interfaceText'
+import {withBack} from '../study/library'
+import { enabled } from '../study/entry'
 import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
@@ -17,6 +20,8 @@ const TYPE_COLORS: Record<string, string> = {
 const RELATIONS: LinkRelation[] = ['related', 'uses_word', 'uses_grammar', 'context']
 
 export function NoteDetailPage() {
+  const ui = useInterfaceText()
+
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { t } = useTranslation()
@@ -230,8 +235,8 @@ export function NoteDetailPage() {
   if (error || !note) {
     return (
       <div className={styles.page}>
-        <p style={{ color: 'var(--color-error)' }}>{error || 'Note not found'}</p>
-        <button className={styles.backLink} onClick={() => navigate('/notes')}>&lt; {t('notes.cancel')}</button>
+        <p role="alert" style={{ color: 'var(--color-error)' }}>{!error||error==='note not found'?ui('找不到这篇笔记，或没有查看权限。'):error}</p>
+        <button className={styles.backLink} onClick={() => navigate('/notes')}>{ui('返回笔记列表')}</button>
       </div>
     )
   }
@@ -353,7 +358,7 @@ export function NoteDetailPage() {
           {note.source_text && (
             <section className={styles.section}>
               <h2 className={styles.sectionTitle}>{t('notes.sourceText')}</h2>
-              <p className={styles.sourceText}>{note.source_text}</p>
+              {note.source_text&&(/^\/lesson\/[1-9]\d*#sentence-\d+$/.test(note.source_text)||note.source_text==='/#home-mini-reading')?<button onClick={()=>navigate(withBack(note.source_text!,'/notes/'+note.id))}>{ui('返回课文原句')}</button>:enabled && /^\/study\?source=[A-Za-z0-9]+$/.test(note.source_text) ? <button onClick={() => navigate(note.source_text!)}>{ui('返回自习室原句')}</button> : <p className={styles.sourceText}>{note.source_text}</p>}
             </section>
           )}
 
@@ -370,7 +375,7 @@ export function NoteDetailPage() {
           {/* Notion synchronization */}
           <section className={styles.syncSection}>
             <div className={styles.sectionHeader}>
-              <h2 className={styles.sectionTitle}>🔗 {t('notes.notionSync')}</h2>
+              <h2 className={styles.sectionTitle}>{t('notes.notionSync')}</h2>
               {syncState?.external_url && (
                 <a className={styles.notionLink} href={syncState.external_url} target="_blank" rel="noreferrer">
                   {t('notes.notionOpen')}
@@ -393,7 +398,7 @@ export function NoteDetailPage() {
                 ))}
               </select>
               <button className={styles.syncBtn} onClick={handlePushToNotion} disabled={syncBusy || !syncBinding}>
-                {syncBusy ? <Spinner size="sm" /> : `☁️ ${t('notes.notionSyncPush')}`}
+                {syncBusy ? <Spinner size="sm" /> : t('notes.notionSyncPush')}
               </button>
             </div>
             {syncState && <p className={styles.syncMeta}>{t('notes.notionLastSync')}: {syncState.last_synced_at ? new Date(syncState.last_synced_at).toLocaleString() : '—'} · {syncState.last_direction ?? '—'}</p>}
@@ -495,7 +500,7 @@ export function NoteDetailPage() {
                 placeholder={t('notes.searchLink')}
               />
               <button className={styles.searchBtn} onClick={handleSearchLinks} disabled={linkSearching}>
-                {linkSearching ? <Spinner size="sm" /> : '🔍'}
+                {linkSearching ? <Spinner size="sm" /> : t('nav.search')}
               </button>
             </div>
 

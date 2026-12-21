@@ -1,3 +1,6 @@
+import {useInterfaceText} from '@/i18n/interfaceText'
+import {Recall,useWork} from '../study/Practice'
+import {TranslationListPage} from './TranslationListPage'
 import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { useTranslation } from 'react-i18next'
 import { DailyPracticeProgress } from '@/components/ui/DailyPracticeProgress'
@@ -60,11 +63,14 @@ export function TranslationPracticePage() {
 }
 
 function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string, trigger: HTMLButtonElement) => void }) {
+  const ui = useInterfaceText()
+
   const { t } = useTranslation()
   const { progress, refreshProgress, jlptLevels } = useDailyPracticeProgress('translation')
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const retrySentenceID = searchParams.get('sentence_id')
+  const pinned=searchParams.get('at')
   const mode = retrySentenceID ? 'mistake' : searchParams.get('mode') || 'daily'
   const fromFavorites = searchParams.get('from') === 'favorites'
   const backPath = fromFavorites ? '/favorites' : retrySentenceID ? '/mistakes' : '/translation'
@@ -74,7 +80,10 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
 
   const [sentences, setSentences] = useState<TranslationSentence[]>([])
   const [currentIdx, setCurrentIdx] = useState(0)
-  const [userTranslation, setUserTranslation] = useState('')
+  const target=sentences[currentIdx]
+  const work=useWork(target?'translation:'+target.id+':'+target.direction:'')
+  const [localAnswer,setUserTranslation]=useState('')
+  const userTranslation=work.store?work.draft:localAnswer
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -99,7 +108,15 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
           ? '/api/v1/translation/queue'
           : `/api/v1/translation/sentences?${new URLSearchParams(filters)}`
         const data = await apiFetch<TranslationSentence[]>('GET', path, undefined, controller.signal)
-        if (!controller.signal.aborted) setSentences(data ?? [])
+        if (!controller.signal.aborted){
+          const items=data||[]
+          const selected=pinned&&!retrySentenceID?items.findIndex(s=>String(s.id)===pinned):0
+          if(selected<0){
+            const original=await apiFetch<TranslationSentence[]>('GET','/api/v1/translation/sentences?sentence_id='+encodeURIComponent(pinned!),undefined,controller.signal)
+            if(!original?.length||String(original[0].id)!==pinned)throw Error('无法恢复原句，已保留选材。')
+            setSentences(original)
+          }else{setSentences(items);setCurrentIdx(selected)}
+        }
       } catch (err) {
         if (!controller.signal.aborted) setError(err instanceof Error ? err.message : '加载翻译题失败')
       } finally {
@@ -111,17 +128,26 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
     return () => controller.abort()
   }, [mode, sourceID, review, retrySentenceID])
 
+  useEffect(()=>{
+    if(!target||retrySentenceID||String(target.id)===pinned||searchParams.has('q'))return
+    const updated=new URLSearchParams(searchParams)
+    updated.set('at',String(target.id));setSearchParams(updated,{replace:true})
+  },[target?.id])
+
   async function handleSubmit() {
-    if (!userTranslation.trim()) return
+    if (!userTranslation.trim()||submitting||work.busy) return
+    if(work.store&&work.w?.Step!=='revise'){await work.act('revise',userTranslation);return}
     const sentence = sentences[currentIdx]
     setSubmitting(true)
     setCurrentResult(null)
+    setError('')
     try {
       const rec = await apiFetch<TranslationRecord>('POST', '/api/v1/translation/submit', {
         sentence_id: sentence.id,
         user_translation: userTranslation.trim(),
       })
       setCurrentResult(rec)
+      await work.act('answer',userTranslation.trim())
       refreshProgress()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Submit failed')
@@ -138,6 +164,7 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
     }
   }
 
+  if(mode==='free'&&!sourceID&&!retrySentenceID)return <TranslationListPage choose/>
   if (loading || (mode === 'daily' && !error && progress.status === 'loading')) {
     return <div className={styles.page}><div className={styles.center}><Spinner size="lg" /></div></div>
   }
@@ -158,14 +185,15 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
       <div className={styles.page}>
         <button className={styles.backBtn} onClick={() => navigate(backPath)}>← {backLabel}</button>
         <DailyPracticeProgress progress={progress} />
+        {!error&&!retrySentenceID&&!sourceID&&<TranslationListPage choose/>}
         {error ? (
-          <p className={styles.error} role="alert">{error}</p>
+          <p className={styles.error} role="alert">{error}<button onClick={()=>location.reload()}>{ui('重试')}</button></p>
         ) : (
           <p className={styles.empty}>
             {mode === 'daily' ? dailyMessage
-              : !sourceID ? '请返回翻译页选择素材。'
-              : review ? '这份素材暂无翻译题。'
-              : '这份素材没有未练习的题。'}
+              : !sourceID ? ui('请返回翻译页选择素材。')
+              : review ? ui('这份素材暂无翻译题。')
+              : ui('这份素材没有未练习的题。')}
           </p>
         )}
         {showLevelSettings && <Link className={styles.backBtn} to="/settings">{t('translation.levelSettings')}</Link>}
@@ -174,7 +202,7 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
             className={styles.nextBtn}
             onClick={() => setSearchParams({ mode: 'free', source_id: sourceID, review: 'true' })}
           >
-            重练本素材
+            {ui('重练本素材')}
           </button>
         )}
       </div>
@@ -208,14 +236,21 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
         <ErrataButton key={sentence.id} module="translation" itemKey={String(sentence.id)} label={sentence.source_text} />
       </div>
 
+      {work.done&&<>
+        <Recall w={work.w} again={()=>{setCurrentResult(null);void work.act('retry')}}/>
+        <TranslationHistory key={sentence.id} sentence={sentence}/>
+      </>}
+      {!work.done&&<><h2>{work.w?.Step==='revise'?ui('核对否定、时间与语气，修改译文'):ui('先写下你的译文')}</h2>
+      {work.w?.Step==='revise'&&<p>{ui('初稿 ·')} {work.w.Original}</p>}
       <p className={styles.lookupHint}>{t('translation.lookupHint')}</p>
+      <button type="button" onClick={e=>{work.flush();onOpenGrammar('',e.currentTarget)}}>{ui('查语法')}</button>
       <textarea
         className={styles.translateInput}
         data-dictionary-text
         aria-label={t('translation.yourAnswer')}
-        placeholder="在此输入你的翻译…"
+        placeholder={ui('在此输入你的翻译…')}
         value={userTranslation}
-        onChange={e => setUserTranslation(e.target.value)}
+        onChange={e => work.store?work.change(e.target.value):setUserTranslation(e.target.value)}
         rows={4}
         readOnly={!!currentResult}
       />
@@ -226,10 +261,11 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
           onClick={handleSubmit}
           disabled={submitting || !userTranslation.trim()}
         >
-          {submitting ? <Spinner size="sm" /> : '提出する'}
+          {submitting ? <Spinner size="sm" /> : work.store&&work.w?.Step!=='revise'?ui('保存初译'):ui('提交译文')}
         </button>
       )}
 
+      </>}
       {currentResult && (
         <div className={styles.result}>
           <div className={styles.assessment} data-result={assessmentResult} role="status">
@@ -241,7 +277,7 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
           </div>
 
           <section className={styles.referenceSection} aria-labelledby="translation-reference">
-            <h2 className={styles.correctedLabel} id="translation-reference">参考译文</h2>
+            <h2 className={styles.correctedLabel} id="translation-reference">{ui('参考译文')}</h2>
             {reference ? (
               <>
                 <p className={styles.correctedText} lang={sentence.direction === 'jp2cn' ? 'zh' : 'ja'} data-dictionary-text>
@@ -260,11 +296,11 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
 
           {assessment && (
             <div className={styles.grammarSection}>
-              <p className={styles.grammarLabel}>📚 涉及语法</p>
+              <p className={styles.grammarLabel}> {ui('涉及语法')}</p>
               {grammarSource && grammar?.length ? (
                 <>
                   <p className={styles.grammarSource}>
-                    {sentence.direction === 'jp2cn' ? '日语原文' : '日语参考译文'} · {grammarSourceLabels[grammarSource]}
+                    {sentence.direction === 'jp2cn' ? ui('日语原文') : ui('日语参考译文')} · {grammarSourceLabels[grammarSource]}
                   </p>
                   {grammar.map(point => (
                     <button
@@ -272,7 +308,7 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
                       type="button"
                       className={styles.grammarTag}
                       onClick={event => onOpenGrammar(point.grammar_point, event.currentTarget)}
-                      title="查看语法详情"
+                      title={ui('查看语法详情')}
                     >
                       <span className={styles.grammarPoint}>{point.grammar_point}</span>
                       {point.explanation && <span className={styles.grammarExplanation}>{point.explanation}</span>}
@@ -282,7 +318,7 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
                   ))}
                 </>
               ) : (
-                <p className={styles.grammarEmpty}>本句暂无可靠的语法标注。</p>
+                <p className={styles.grammarEmpty}>{ui('本句暂无可靠的语法标注。')}</p>
               )}
             </div>
           )}
@@ -291,11 +327,38 @@ function TranslationExercise({ onOpenGrammar }: { onOpenGrammar: (point: string,
 
       {currentResult && currentIdx < sentences.length - 1 && (
         <button className={styles.nextBtn} onClick={handleNext}>
-          下一题 →
+          {ui('下一题 →')}
         </button>
       )}
 
       {error && <p className={styles.error}>{error}</p>}
     </div>
   )
+}
+
+function TranslationHistory({sentence}:{sentence:TranslationSentence}) {
+ const [records,setRecords]=useState<TranslationRecord[]>()
+ const [loading,setLoading]=useState(false)
+ const [error,setError]=useState(false)
+ const ui=useInterfaceText()
+ const {t}=useTranslation()
+ async function load(){
+  setLoading(true);setError(false)
+  try{
+    const response=await apiFetch<TranslationRecord[]>('GET','/api/v1/translation/records')
+    setRecords((response||[]).filter(item=>item.sentence_id===sentence.id))
+  }catch{setError(true)}finally{setLoading(false)}
+ }
+ return <section className="coast-feedback">
+   <button type="button" onClick={load} disabled={loading}>{error?ui('重试'):ui('查看本句历史')}</button>
+   {error&&<p role="alert">{ui('加载失败，重试')}</p>}
+   {records?.length===0&&<p>{ui('本句暂无记录')}</p>}
+   {records?.map(rec=><article key={rec.id}>
+     <time>{new Date(rec.practiced_at).toLocaleDateString()}</time>
+     <p>{rec.user_translation}</p>
+     {rec.score!==undefined&&<p>{ui('已存原评分')} {rec.score}</p>}
+     {rec.reference_translation&&<p>{ui('参考译文')} · {rec.reference_translation}</p>}
+     {rec.assessment&&<p>{t(translationAssessmentDetailKeys(rec.assessment))}</p>}
+   </article>)}
+ </section>
 }

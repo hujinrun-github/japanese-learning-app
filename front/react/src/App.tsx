@@ -1,4 +1,9 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import {useInterfaceText} from '@/i18n/interfaceText'
+import {WordPractice} from './pages/study/WordPractice'
+import {ShadowLibrary} from './pages/study/LibraryPage'
+import { StudyPage } from './pages/study/StudyPage'
+import { enabled } from './pages/study/entry'
+import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { ProtectedLayout } from '@/router/ProtectedLayout'
 import { LoginPage } from '@/pages/auth/LoginPage'
@@ -44,12 +49,14 @@ export default function App() {
 
           {/* Protected routes */}
           <Route element={<ProtectedLayout />}>
-            <Route index element={<HomePage />} />
+            <Route index element={enabled?<StudyPage/>:<HomePage/>} />
+            {enabled && <Route path="/study" element={<StudyPage />} />}
             <Route path="/search" element={<SearchPage />} />
             <Route path="/search/words/:id" element={<WordEntryPage />} />
-            <Route path="/words/review" element={<WordReviewPage />} />
+            <Route path="/words/review" element={enabled?<WordPractice/>:<WordReviewPage/>} />
             <Route path="/grammar" element={<GrammarListPage />} />
             <Route path="/grammar/:id" element={<GrammarDetailPage />} />
+            <Route path="/shadowing" element={<ShadowLibrary/>} />
             <Route path="/speaking" element={<SpeakingPage />} />
             <Route path="/listening" element={<ListeningPage />} />
             <Route path="/listening/:id" element={<ListeningTrainingPage />} />
@@ -72,12 +79,21 @@ export default function App() {
             <Route path="/errata" element={<ErrataHistoryPage />} />
             <Route path="/favorites" element={<FavoritesPage />} />
             <Route path="/mistakes" element={<MistakesPage />} />
+            <Route path="*" element={<UnknownPage/>}/>
           </Route>
-
-          {/* Fallback */}
-          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
   )
+}
+
+function UnknownPage(){
+  const ui = useInterfaceText()
+
+  const {pathname}=useLocation()
+  return <section className="coast-block" role="alert">
+    <h1>{ui('未找到此页面')}</h1>
+    <p>{pathname}</p>
+    <div className="coast-actions"><Link to="/">{ui('返回今日')}</Link><Link to="/study?view=solo">{ui('自选材料')}</Link></div>
+  </section>
 }

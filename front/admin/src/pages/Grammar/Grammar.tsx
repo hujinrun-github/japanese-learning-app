@@ -193,12 +193,12 @@ export default function GrammarPage() {
         <button className="adm-btn" onClick={handleSearch}>Search</button>
         <button className="adm-btn" onClick={openCreate}>+ Add New</button>
         <label className="adm-btnOutline">
-          📥 Import
+          Import
           <input type="file" accept=".json" onChange={handleImport} hidden />
         </label>
         <label className="adm-ttsToggle">
           <input type="checkbox" checked={showTTSSettings} onChange={e => { setShowTTSSettings(e.target.checked); if (!e.target.checked) setTTSConfig(defaultTTSConfig) }} />
-          🎙 Audio
+          Audio
         </label>
         {(showTTSSettings || selectedVisibleItems.length > 0) && <button className="adm-btnOutline" onClick={handleBatchAudio} disabled={batchingAudio || selectedVisibleItems.length === 0}>{batchingAudio ? 'Generating...' : `Regenerate Selected Audio (${selectedVisibleItems.length})`}</button>}
       </div>
@@ -233,8 +233,8 @@ export default function GrammarPage() {
                     <AudioRegenButton text={g.examples?.[0]?.japanese || g.name} module="example" onRegenerated={() => fetchItems()} />
                   </td>
                   <td className="adm-actions">
-                    <button onClick={() => openEdit(g)}>✏️ Edit</button>
-                    <button className="adm-btnDanger" onClick={() => handleDelete(g.id)}>🗑 Delete</button>
+                    <button onClick={() => openEdit(g)}>Edit</button>
+                    <button className="adm-btnDanger" onClick={() => handleDelete(g.id)}>Delete</button>
                   </td>
                 </tr>
               ))}

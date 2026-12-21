@@ -14,7 +14,7 @@
 .translateInput { width: 100%; padding: var(--space-5); border: 2px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg-surface); font-size: var(--font-size-md); color: var(--color-text); resize: vertical; font-family: inherit; line-height: var(--line-height-japanese); margin-bottom: var(--space-4); outline: none; transition: border-color var(--transition-fast); }
 .translateInput:focus { border-color: var(--color-brand); box-shadow: 0 0 0 3px rgba(79,70,229,0.08); }
 
-.submitBtn, .nextBtn { display: flex; align-items: center; justify-content: center; width: 100%; padding: var(--space-4); border: none; border-radius: var(--radius-lg); background: var(--color-brand); font-size: var(--font-size-md); font-weight: 700; color: #fff; cursor: pointer; margin-bottom: var(--space-5); transition: all var(--transition-fast); }
+.submitBtn, .nextBtn { display: flex; align-items: center; justify-content: center; width: 100%; padding: var(--space-4); border: none; border-radius: var(--radius-lg); background: var(--color-brand); font-size: var(--font-size-md); font-weight: 700; color: var(--contrast); cursor: pointer; margin-bottom: var(--space-5); transition: all var(--transition-fast); }
 .submitBtn:hover:not(:disabled), .nextBtn:hover { background: var(--color-brand-hover); box-shadow: 0 4px 12px rgba(79,70,229,0.3); }
 .submitBtn:disabled { opacity: 0.5; cursor: not-allowed; }
 

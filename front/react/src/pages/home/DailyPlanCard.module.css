@@ -32,7 +32,7 @@
 }
 
 .summaryDone {
-  color: var(--color-success, #16a34a);
+  color: var(--color-success, var(--accent));
 }
 
 .overallBar {
@@ -55,11 +55,11 @@
 }
 
 .overallFillDone {
-  background: var(--color-success, #16a34a);
+  background: var(--color-success, var(--accent));
 }
 
 .allDone {
-  color: var(--color-success, #16a34a);
+  color: var(--color-success, var(--accent));
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
@@ -93,7 +93,7 @@
 }
 
 .statusDone {
-  background: color-mix(in srgb, var(--color-success, #16a34a) 8%, var(--color-bg-surface));
+  background: color-mix(in srgb, var(--color-success, var(--accent)) 8%, var(--color-bg-surface));
 }
 
 .statusInProgress {
@@ -110,7 +110,7 @@
   width: 36px;
   height: 36px;
   border-radius: var(--radius-sm);
-  background: var(--color-bg-muted, #f1f5f9);
+  background: var(--color-bg-muted, var(--mist));
   font-size: var(--font-size-md);
 }
 
@@ -171,7 +171,7 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--color-brand);
-  color: #ffffff;
+  color: var(--contrast);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   transition: filter var(--transition-fast);

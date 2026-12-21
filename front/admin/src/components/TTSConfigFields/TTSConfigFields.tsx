@@ -152,7 +152,7 @@ export function TTSConfigFields({ config, onChange, showForce }: Props) {
     }}>
       {/* Provider selector */}
       <SelectField
-        label="🎛 TTS Provider"
+        label="TTS Provider"
         value={config.provider}
         onChange={changeProvider}
         options={[
@@ -167,27 +167,27 @@ export function TTSConfigFields({ config, onChange, showForce }: Props) {
       {isVLLM && (
         <>
           <TextField
-            label="🔗 TTS Endpoint URL"
+            label="TTS Endpoint URL"
             value={config.tts_url}
             onChange={(v) => onChange({ ...config, tts_url: v })}
             placeholder={`http://${window.location.hostname}:8091/v1/audio/speech`}
           />
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
             <TextField
-              label="🧠 Model"
+              label="Model"
               value={config.tts_model}
               onChange={(v) => onChange({ ...config, tts_model: v })}
               datalist={MODEL_SUGGESTIONS}
             />
             <TextField
-              label="🎤 Voice"
+              label="Voice"
               value={config.voice}
               onChange={(v) => onChange({ ...config, voice: v })}
               datalist={VOICE_SUGGESTIONS}
             />
           </div>
           <TextField
-            label="📝 Instructions"
+            label="Instructions"
             value={config.instructions}
             onChange={(v) => onChange({ ...config, instructions: v })}
             placeholder="語速、語調などの指示..."
@@ -199,26 +199,26 @@ export function TTSConfigFields({ config, onChange, showForce }: Props) {
       {isSBV && (
         <>
           <TextField
-            label="🔗 Style-Bert-VITS2 API URL"
+            label="Style-Bert-VITS2 API URL"
             value={config.sbv_url}
             onChange={(v) => onChange({ ...config, sbv_url: v })}
             placeholder="http://127.0.0.1:7862"
           />
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
             <TextField
-              label="🧠 Model"
+              label="Model"
               value={config.sbv_model}
               onChange={(v) => onChange({ ...config, sbv_model: v })}
               datalist={SBV_MODEL_SUGGESTIONS}
             />
             <TextField
-              label="🎤 Speaker"
+              label="Speaker"
               value={config.sbv_speaker}
               onChange={(v) => onChange({ ...config, sbv_speaker: v })}
               datalist={SBV_SPEAKER_SUGGESTIONS}
             />
             <TextField
-              label="🎭 Style"
+              label="Style"
               value={config.sbv_style}
               onChange={(v) => onChange({ ...config, sbv_style: v })}
               datalist={SBV_STYLE_SUGGESTIONS}
@@ -231,19 +231,19 @@ export function TTSConfigFields({ config, onChange, showForce }: Props) {
       {isGradio && (
         <>
           <TextField
-            label="🔗 Gradio API URL"
+            label="Gradio API URL"
             value={config.tts_url}
             onChange={(v) => onChange({ ...config, tts_url: v })}
             placeholder={GRADIO_URL_DEFAULT}
           />
           <TextField
-            label="🎤 Speaker"
+            label="Speaker"
             value={config.voice}
             onChange={(v) => onChange({ ...config, voice: v })}
             datalist={GRADIO_SPEAKER_SUGGESTIONS}
           />
           <TextField
-            label="📝 Instructions"
+            label="Instructions"
             value={config.instructions}
             onChange={(v) => onChange({ ...config, instructions: v })}
             placeholder={GRADIO_INSTRUCTIONS_DEFAULT}
@@ -264,7 +264,7 @@ export function TTSConfigFields({ config, onChange, showForce }: Props) {
             onChange={(e) => onChange({ ...config, tts_force: e.target.checked })}
             style={{ width: '16px', height: '16px', accentColor: '#4f46e5', cursor: 'pointer' }}
           />
-          🔄 Force regenerate (overwrite existing audio files)
+          Force regenerate (overwrite existing audio files)
         </label>
       )}
     </div>

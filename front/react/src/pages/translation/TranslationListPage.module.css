@@ -33,11 +33,11 @@
 .importTabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); }
 .importTab { flex: 1; padding: var(--space-2); border: 1.5px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-secondary); cursor: pointer; transition: all var(--transition-fast); }
 .importTab:hover { border-color: var(--color-brand); }
-.importTabActive { background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
+.importTabActive { background: var(--color-brand); border-color: var(--color-brand); color: var(--contrast); }
 .importForm { display: flex; flex-direction: column; gap: var(--space-4); }
 .importInput { padding: var(--space-3); border: 1.5px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); font-size: var(--font-size-sm); color: var(--color-text); }
 .importTextarea { padding: var(--space-3); border: 1.5px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); font-size: var(--font-size-sm); color: var(--color-text); resize: vertical; font-family: inherit; min-height: 120px; }
-.submitBtn { padding: var(--space-3); border: none; border-radius: var(--radius-sm); background: var(--color-brand); color: #fff; font-size: var(--font-size-sm); font-weight: 700; cursor: pointer; transition: all var(--transition-fast); }
+.submitBtn { padding: var(--space-3); border: none; border-radius: var(--radius-sm); background: var(--color-brand); color: var(--contrast); font-size: var(--font-size-sm); font-weight: 700; cursor: pointer; transition: all var(--transition-fast); }
 .submitBtn:hover:not(:disabled) { background: var(--color-brand-hover); }
 .submitBtn:disabled { opacity: 0.5; cursor: not-allowed; }
 

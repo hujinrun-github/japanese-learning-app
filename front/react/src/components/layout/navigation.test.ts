@@ -6,6 +6,7 @@ describe('responsive navigation', () => {
     const requiredRoutes = [
       '/',
       '/search',
+      '/study',
       '/words/review',
       '/grammar',
       '/lesson',
@@ -37,7 +38,7 @@ describe('responsive navigation', () => {
   it('keeps home and search direct and gives each group distinct destinations', () => {
     expect(DESKTOP_PRIMARY_ITEMS.map(item => item.to)).toEqual(['/', '/search'])
     expect(DESKTOP_NAV_GROUPS.map(group => [group.id, group.items.map(item => item.to)])).toEqual([
-      ['learn', ['/words/review', '/grammar', '/lesson']],
+      ['learn', ['/words/review', '/grammar', '/lesson', '/study']],
       ['practice', ['/listening', '/speaking', '/writing', '/translation']],
       ['organize', ['/notes', '/favorites', '/mistakes', '/study-plan']],
     ])

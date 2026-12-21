@@ -184,7 +184,7 @@ func parsePositiveInt(raw string, fallback, max int) (int, error) {
 
 func validModule(module string) bool {
 	switch module {
-	case "word", "grammar", "writing", "translation":
+	case "word", "grammar", "writing", "translation", "study":
 		return true
 	default:
 		return false

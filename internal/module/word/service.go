@@ -134,6 +134,22 @@ func (s *WordService) MarkSeen(userID, wordID int64) error {
 // easy means fully mastered (at least a week between reviews), and hard is
 // reserved for wrong answers. Other modules keep the shared SM-2 schedule.
 func (s *WordService) SubmitRating(userID, wordID int64, rating ReviewRating) error {
+	return s.SubmitRatingOnce(userID, wordID, rating, "")
+}
+func (s *WordService) SubmitRatingOnce(userID, wordID int64, rating ReviewRating, key string) error {
+	if len(key) > 100 {
+		return fmt.Errorf("invalid review key")
+	}
+	if atomic, ok := s.store.(interface {
+		WithReviewLock(int64, func(WordStoreInterface) error) error
+	}); ok {
+		return atomic.WithReviewLock(userID, func(store WordStoreInterface) error {
+			return NewWordService(store).saveRating(userID, wordID, rating, key)
+		})
+	}
+	return s.saveRating(userID, wordID, rating, key)
+}
+func (s *WordService) saveRating(userID, wordID int64, rating ReviewRating, key string) error {
 	slog.Debug("WordService.SubmitRating called", "user_id", userID, "word_id", wordID, "rating", rating)
 
 	// Verify word exists
@@ -155,10 +171,21 @@ func (s *WordService) SubmitRating(userID, wordID int64, rating ReviewRating) er
 		base = WordRecord{UserID: userID, WordID: wordID, EaseFactor: 2.5}
 	}
 
+	if key != "" {
+		for _, event := range base.ReviewHistory {
+			if event.RequestID == key {
+				if event.Rating != rating {
+					return fmt.Errorf("review request reused with a different rating")
+				}
+				return nil
+			}
+		}
+	}
 	newMastery, newInterval, newEF, nextReview, newHistory := sm2.CalcNextReview(
 		base.MasteryLevel, base.Interval, base.EaseFactor,
 		rating, base.ReviewHistory,
 	)
+	newHistory[len(newHistory)-1].RequestID = key
 	switch rating {
 	case RatingNormal:
 		newMastery = max(1, min(base.MasteryLevel, 4))

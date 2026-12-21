@@ -44,7 +44,7 @@ export function FavoriteButton({ target, showRemove = false, preserveSelection =
       onPointerDown={preserveSelection ? event => event.preventDefault() : undefined}
       onClick={event => { event.stopPropagation(); void update() }}
       title={saved ? t('favorites.remove') : label}>
-      <span aria-hidden="true">{saved ? '⭐' : '☆'}</span> {label}
+      {label}
     </button>
     {failed && <span role="alert" className={styles.error}>{t('favorites.updateError')}</span>}
   </span>

@@ -73,7 +73,7 @@ export default function PracticeLinksPage() {
                   <td className="adm-textCell" title={item.title}>{item.title}</td>
                   <td className="adm-textCell" title={item.context}>{item.context || '—'}</td>
                   <td>{item.jlpt_level}</td>
-                  <td className="adm-actions"><button type="button" onClick={() => setSource({ kind: filter.kind, item })}>🔗 Link entries</button></td>
+                  <td className="adm-actions"><button type="button" onClick={() => setSource({ kind: filter.kind, item })}>Link entries</button></td>
                 </tr>
               )) : <tr><td colSpan={5}>No matching practice items.</td></tr>}</tbody>
             </table>

@@ -16,7 +16,7 @@
 }
 
 .landscape {
-  background: #dbeafa url('../../assets/fuji-railway.webp') center 42% / cover;
+  background: var(--soft) url('/study/coast.svg') 63% center / cover;
 }
 
 .content {
@@ -99,7 +99,7 @@
   font-size: var(--font-size-sm);
 }
 .errorBox { background: var(--color-error-light); color: var(--color-error); }
-.successBox { background: var(--color-success-light); color: #065f46; }
+.successBox { background: var(--color-success-light); color: var(--accent); }
 
 @media (prefers-reduced-motion: no-preference) {
   .landscape { animation: reveal var(--transition-slow); }

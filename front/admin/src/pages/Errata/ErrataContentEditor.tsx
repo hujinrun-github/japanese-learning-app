@@ -360,7 +360,7 @@ export default function ErrataContentEditor({ report, onClose, onResolved }: Pro
             </form>
 
             <details className={styles.audioSection} open={report.category === 'audio' || undefined}>
-              <summary>🎧 音频修复与试听</summary>
+              <summary>音频修复与试听</summary>
               {content.audio_targets?.length ? (
                 <div className={styles.audioBody}>
                   <label className={styles.control}>
@@ -420,7 +420,7 @@ export default function ErrataContentEditor({ report, onClose, onResolved }: Pro
                         className="adm-btn"
                         onClick={() => { void regenerate() }}
                         disabled={busy !== null || dirty || !synthesisText.trim() || !ttsConfig.provider}
-                      >{busy === 'audio' ? '正在生成音频…' : '🔄 重新生成音频'}</button>
+                      >{busy === 'audio' ? '正在生成音频…' : '重新生成音频'}</button>
                       {dirty && <p className={styles.hint}>请先保存原内容，再生成对应音频。</p>}
                       {unheardGenerated.length > 0 && (
                         <p className={styles.hint}>还有 {unheardGenerated.length} 段新音频未完整试听，请在上方选择相应音频检查。</p>

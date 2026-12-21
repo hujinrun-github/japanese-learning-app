@@ -12,7 +12,7 @@ export function LanguageSwitcher() {
 
   return (
     <div className={styles.switcher} aria-label="Language switcher">
-      <span className={styles.globe}>🌐</span>
+
       {LANGS.map((lang, idx) => (
         <span key={lang.code} className={styles.item}>
           {idx > 0 && <span className={styles.divider}>|</span>}

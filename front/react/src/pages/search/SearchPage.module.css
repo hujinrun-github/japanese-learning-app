@@ -62,7 +62,7 @@
 .submit {
   padding-inline: clamp(10px, 3vw, 22px);
   background: var(--color-brand);
-  color: white;
+  color: var(--contrast);
 }
 
 .submit:hover { background: var(--color-brand-hover); }

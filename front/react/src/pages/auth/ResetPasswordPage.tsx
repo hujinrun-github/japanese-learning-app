@@ -1,13 +1,16 @@
+import {useLocation} from 'react-router-dom'
+import { authPath,safeReturnTo } from '@/router/returnTo'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams, Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { apiFetch } from '@/api/client'
+import { APIError,apiFetch } from '@/api/client'
 import { Button } from '@/components/ui/Button'
 import { EyeIcon } from './EyeIcon'
 import { AuthPage } from './AuthPage'
 import styles from './AuthPage.module.css'
 
 export function ResetPasswordPage() {
+  const destination = safeReturnTo(new URLSearchParams(useLocation().search).get('returnTo'))
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token') ?? ''
   const { t } = useTranslation()
@@ -21,7 +24,7 @@ export function ResetPasswordPage() {
   const [loading, setLoading] = useState(false)
 
   // If no token in URL, redirect to forgot-password
-  if (!token) return <Navigate to="/forgot-password" replace />
+  if (!token) return <Navigate to={authPath('/forgot-password',destination)} state={{missingReset:true}} replace />
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -35,7 +38,7 @@ export function ResetPasswordPage() {
       await apiFetch('POST', '/api/v1/auth/reset-password', { token, new_password: newPassword })
       setSuccess(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('auth.reset.error'))
+      setError(err instanceof APIError&&err.code==='ERR_TOKEN_INVALID'?t('auth.reset.expired'):t('auth.reset.error'))
     } finally {
       setLoading(false)
     }
@@ -47,11 +50,11 @@ export function ResetPasswordPage() {
         <div className={styles.successBox} role="status">
           {t('auth.reset.success')}
           <br />
-          <Link to="/login">{t('auth.reset.loginLink')}</Link>
+          <Link to={authPath('/login',destination)}>{t('auth.reset.loginLink')}</Link>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className={styles.form}>
-          {error && <div className={styles.errorBox} role="alert">{error}</div>}
+          {error && <div className={styles.errorBox} role="alert">{error} <Link to={authPath('/forgot-password',destination)}>{t('auth.forgot.title')}</Link></div>}
 
           <div className={styles.field}>
             <label htmlFor="new-password" className={styles.label}>{t('auth.reset.newPassword')}</label>
@@ -107,7 +110,7 @@ export function ResetPasswordPage() {
       )}
 
       <p className={styles.footer}>
-        <Link to="/login">{t('auth.reset.backToLogin')}</Link>
+        <Link to={authPath('/login',destination)}>{t('auth.reset.backToLogin')}</Link>
       </p>
     </AuthPage>
   )

@@ -23,9 +23,9 @@ export function ListeningQuestions({ questions, answers, result, knowledgeLinks,
         <span>{String.fromCharCode(65 + optionIndex)}. <span data-dictionary-text={result ? '' : undefined}>{option}</span></span>
       </label>)}</div>
       {feedback && <div className={feedback.correct ? styles.correct : styles.incorrect}>
-        <strong>{feedback.correct ? '✅ 回答正确' : `正确答案：${question.options[feedback.correct_option_index]}`}</strong>
+        <strong>{feedback.correct ? '回答正确' : `正确答案：${question.options[feedback.correct_option_index]}`}</strong>
         <p data-dictionary-text>{feedback.explanation}</p>
-        {onEvidence && feedback.evidence_sentence_index >= 0 && <button type="button" className={styles.textLink} onClick={() => onEvidence(feedback.evidence_sentence_index)}>🎧 回听第 {feedback.evidence_sentence_index + 1} 句</button>}
+        {onEvidence && feedback.evidence_sentence_index >= 0 && <button type="button" className={styles.textLink} onClick={() => onEvidence(feedback.evidence_sentence_index)}>回听第 {feedback.evidence_sentence_index + 1} 句</button>}
         <PracticeKnowledgeLinks links={knowledgeLinks?.[question.id]} />
       </div>}
     </fieldset>

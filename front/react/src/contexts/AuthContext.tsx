@@ -58,13 +58,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const token = localStorage.getItem(STORAGE_TOKEN_KEY)
     const userRaw = localStorage.getItem(STORAGE_USER_KEY)
-    if (token && userRaw) {
+    if (token && !userRaw) {
+      localStorage.removeItem(STORAGE_TOKEN_KEY)
+      dispatch({ type: 'LOGOUT' })
+    } else if (token && userRaw) {
       try {
         const user = JSON.parse(userRaw) as User
         dispatch({ type: 'RESTORE', payload: { token, user } })
       } catch {
         localStorage.removeItem(STORAGE_TOKEN_KEY)
         localStorage.removeItem(STORAGE_USER_KEY)
+        dispatch({ type: 'LOGOUT' })
       }
     }
   }, [])

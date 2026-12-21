@@ -24,8 +24,8 @@ func NewNoteSyncStore(db queryer, deps store.StoreDeps) *NoteSyncStore {
 const syncTargetColumns = `id, user_id, type, name, data_source_id, token_env, title_property,
     tags_property, flow_id_property, COALESCE(array_to_json(sync_tags)::text, '[]'), enabled, auto_push, created_at, updated_at`
 
-const syncStateColumns = `note_id, target_id, external_page_id, external_url, local_hash, external_hash,
-    last_direction, last_synced_at, last_error, pending_delete, updated_at`
+const syncStateColumns = `st.note_id, st.target_id, st.external_page_id, st.external_url, st.local_hash, st.external_hash,
+    st.last_direction, st.last_synced_at, st.last_error, st.pending_delete, st.updated_at`
 
 func (s *NoteSyncStore) CreateTarget(target *notesync.SyncTarget) error {
 	tags := normalizeStringSlice(target.SyncTags)

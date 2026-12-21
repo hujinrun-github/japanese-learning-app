@@ -1,5 +1,7 @@
+import {mistakeLink,withBack} from '../study/library'
+import { enabled } from '../study/entry'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link,useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { getMistakes, setMistakeStatus } from '@/api/mistakes'
 import type { Mistake, MistakeList, MistakeModule, MistakeStatus } from '@/types/api'
@@ -16,6 +18,7 @@ type StatusFilter = MistakeStatus | 'all'
 
 const MODULE_TABS: { key: ModuleFilter; labelKey: string }[] = [
   { key: 'all', labelKey: 'mistakes.modules.all' },
+  { key: 'study', labelKey: 'mistakes.modules.study' },
   { key: 'word', labelKey: 'mistakes.modules.word' },
   { key: 'grammar', labelKey: 'mistakes.modules.grammar' },
   { key: 'writing', labelKey: 'mistakes.modules.writing' },
@@ -32,9 +35,18 @@ const EMPTY: MistakeList = { items: [], total: 0, page: 1, size: PAGE_SIZE }
 
 export function MistakesPage() {
   const { t } = useTranslation()
-  const [moduleFilter, setModuleFilter] = useState<ModuleFilter>('all')
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('unmastered')
-  const [page, setPage] = useState(1)
+  const [params,setParams]=useSearchParams()
+  const moduleFilter=MODULE_TABS.find(f=>f.key===params.get('module'))?.key||'all'
+  const statusFilter=STATUS_TABS.find(f=>f.key===params.get('status'))?.key||'unmastered'
+  const page=/^[1-9]\d{0,5}$/.test(params.get('page')||'')?Number(params.get('page')):1
+  const back='/mistakes'+(params.size?'?'+params:'')
+  function update(key:string,value:string) {
+    const next=new URLSearchParams(params)
+    if(key!=='page')next.delete('page')
+    next.set(key,value)
+    setParams(next,{replace:true})
+  }
+  const setPage=(n:number)=>update('page',String(n))
   const [attempt, setAttempt] = useState(0)
   const [data, setData] = useState<MistakeList>(EMPTY)
   const [loading, setLoading] = useState(true)
@@ -101,7 +113,7 @@ export function MistakesPage() {
             <button
               key={f.key}
               className={`${styles.tab} ${moduleFilter === f.key ? styles.tabActive : ''}`}
-              onClick={() => { setModuleFilter(f.key); setPage(1) }}
+              onClick={() => { update('module',f.key) }}
             >
               {t(f.labelKey)}
             </button>
@@ -112,7 +124,7 @@ export function MistakesPage() {
             <button
               key={f.key}
               className={`${styles.tab} ${statusFilter === f.key ? styles.tabActive : ''}`}
-              onClick={() => { setStatusFilter(f.key); setPage(1) }}
+              onClick={() => { update('status',f.key) }}
             >
               {t(f.labelKey)}
             </button>
@@ -130,7 +142,7 @@ export function MistakesPage() {
       ) : loading ? (
         <div className={styles.spinnerWrap}><Spinner size="lg" /></div>
       ) : empty ? (
-        <EmptyState icon="📕" title={t('mistakes.empty')} description={t('mistakes.emptyDesc')} />
+        <EmptyState title={t('mistakes.empty')} description={t('mistakes.emptyDesc')} />
       ) : (
         <>
           <div className={styles.list}>
@@ -161,9 +173,10 @@ export function MistakesPage() {
                   </div>
                 )}
                 <div className={styles.cardFooter}>
-                  {item.source_path.startsWith('/') && (
-                    <Link className={styles.practiceLink} to={item.source_path}>{t('mistakes.practice')}</Link>
+                  {mistakeLink(item.item_key,item.source_path) && (enabled || item.module !== 'study') && (
+                    <Link className={styles.practiceLink} to={withBack(mistakeLink(item.item_key,item.source_path),back)}>{t('mistakes.practice')}</Link>
                   )}
+                  {!mistakeLink(item.item_key,item.source_path)&&<p>{t('coast.missingSource')} <Link to="/study?view=solo">{t('coast.pick')}</Link></p>}
                   <Button
                     variant={item.status === 'mastered' ? 'secondary' : 'primary'}
                     size="sm"
@@ -183,11 +196,11 @@ export function MistakesPage() {
       )}
           {!loading && !loadFailed && (page > 1 || totalPages > 1) && (
             <nav className={styles.pagination} aria-label={t('mistakes.pagination')}>
-              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(Math.max(1,page-1))}>
                 {t('mistakes.previous')}
               </Button>
               <span className={styles.pageInfo}>{t('mistakes.page', { page, totalPages })}</span>
-              <Button variant="secondary" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+              <Button variant="secondary" disabled={page >= totalPages} onClick={() => setPage(page+1)}>
                 {t('mistakes.next')}
               </Button>
             </nav>

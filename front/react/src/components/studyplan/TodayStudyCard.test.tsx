@@ -1,8 +1,14 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { createInstance } from 'i18next'
+import { I18nextProvider } from 'react-i18next'
+import zh from '@/i18n/locales/zh'
 import { StaticRouter } from 'react-router-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { TodayStudyPlan } from '@/api/studyplan'
 import { TodayStudyCard } from './TodayStudyCard'
+
+const i18n = createInstance()
+void i18n.init({ lng: 'zh', resources: { zh: { translation: zh } }, initAsync: false })
 
 const today: TodayStudyPlan = {
   has_plan: true, title: 'N2 工作日备考', date: '2026-11-19', timezone: 'Asia/Shanghai', rest_day: false,
@@ -13,7 +19,7 @@ const today: TodayStudyPlan = {
 }
 
 function render(plan: TodayStudyPlan, pendingTask: string | null = null) {
-  return renderToStaticMarkup(<StaticRouter location="/"><TodayStudyCard plan={plan} loading={false} error="" pendingTask={pendingTask} onToggle={() => {}} /></StaticRouter>)
+  return renderToStaticMarkup(<I18nextProvider i18n={i18n}><StaticRouter location="/"><TodayStudyCard plan={plan} loading={false} error="" pendingTask={pendingTask} onToggle={() => {}} /></StaticRouter></I18nextProvider>)
 }
 
 describe('今日时段任务', () => {
@@ -53,11 +59,12 @@ describe('今日时段任务', () => {
   it('没有保存计划时不显示服务器 Local 时区', () => {
     const html = render({ ...today, has_plan: false, slots: [], timezone: 'Local', reason: 'no_plan' })
     expect(html).not.toContain('Local')
-    expect(html).toContain('创建工作日 N2 计划')
+    expect(html).toContain('按当前级别创建计划')
+    expect(html).not.toContain('创建工作日 N2 计划')
   })
 
   it('网络失败明确提示，不能假装今天没有安排', () => {
-    const html = renderToStaticMarkup(<StaticRouter location="/"><TodayStudyCard plan={null} loading={false} error="读取失败" pendingTask={null} onToggle={() => {}} /></StaticRouter>)
+    const html = renderToStaticMarkup(<I18nextProvider i18n={i18n}><StaticRouter location="/"><TodayStudyCard plan={null} loading={false} error="读取失败" pendingTask={null} onToggle={() => {}} /></StaticRouter></I18nextProvider>)
     expect(html).toContain('role="alert"')
     expect(html).toContain('读取失败')
     expect(html).not.toContain('今天休息')
@@ -84,4 +91,37 @@ describe('今日时段任务', () => {
     expect(html.includes('checked=""')).toBe(checked)
     expect(html.includes('disabled=""')).toBe(reason === 'word_review_goal')
   })
+})
+
+it.each([
+  [false, '/lesson/45'],
+  [true, '/lesson?level=N5'],
+] as const)('keeps reading at the current level with manual check-in, done=%s', (completed, href) => {
+  const slot = today.slots[0]
+  const task = { ...slot.tasks[0], id: 'reading', path: '/lesson?level=N2', completed }
+  const plan = { ...today, slots: [{ ...slot, tasks: [task] }] }
+  const html = renderToStaticMarkup(<I18nextProvider i18n={i18n}><StaticRouter location="/"><TodayStudyCard plan={plan}
+    loading={false} error="" pendingTask={null} onToggle={() => {}} reading={{
+      level: 'N5', total: 2, read: 1, status: 'ready', offsets: {}, swap: () => {}, retry: () => {},
+      unread: [{ id: 45, completed: false, title: '駅で', jlpt_level: 'N5', char_count: 105, tags: [] }],
+    }} /></StaticRouter></I18nextProvider>)
+  expect(html).toContain(`href="${href}"`)
+  expect(html).not.toContain('level=N2')
+  expect(html).toContain('type="checkbox"')
+  expect(html).not.toContain('disabled=""')
+})
+
+it('uses the learner language for task controls without translating saved titles', async () => {
+  const en = (await import('@/i18n/locales/en')).default
+  const instance = createInstance()
+  await instance.init({ lng: 'en', resources: { en: { translation: en } } })
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={instance}><StaticRouter location="/">
+      <TodayStudyCard plan={today} loading={false} error="" pendingTask={null} onToggle={() => {}} />
+    </StaticRouter></I18nextProvider>,
+  )
+  expect(html).toContain('词汇复习')
+  expect(html).toContain('Edit plan')
+  expect(html).toContain('20 min')
+  expect(html).not.toContain('开始练习')
 })

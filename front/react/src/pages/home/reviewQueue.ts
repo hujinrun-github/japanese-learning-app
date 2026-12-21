@@ -5,5 +5,5 @@ export const REVIEW_ITEMS = [
   { key: 'grammar', icon: '文', to: '/grammar', labelKey: 'home.reviewQueue.grammar', detailKey: 'home.reviewQueue.grammarDetail', countFrom: 'module' },
   // The mistake book has its own page; its badge comes from the real mistake count.
   { key: 'writing', icon: '📕', to: '/mistakes', labelKey: 'home.reviewQueue.writing', detailKey: 'home.reviewQueue.writingDetail', countFrom: 'mistakes' },
-  { key: 'speaking', icon: '🎧', to: '/speaking', labelKey: 'home.reviewQueue.speaking', detailKey: 'home.reviewQueue.speakingDetail', countFrom: 'module' },
+  { key: 'note', icon: '📝', to: '/notes?review=due', labelKey: 'home.reviewQueue.note', detailKey: 'home.reviewQueue.noteDetail', countFrom: 'notes' },
 ] as const

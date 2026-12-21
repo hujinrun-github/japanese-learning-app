@@ -5,7 +5,6 @@ import styles from './Records.module.css'
 type RecordItem = Record<string, unknown>
 
 const MODULES = ['word', 'grammar', 'speaking', 'writing'] as const
-const MODULE_ICONS: Record<string, string> = { word: '📝', grammar: '📐', speaking: '🎙', writing: '✍️' }
 const PAGE_SIZE = 20
 
 const SKIP_COLUMNS = new Set(['review_history', 'quiz_history', 'ai_feedback'])
@@ -58,7 +57,7 @@ export default function RecordsPage() {
       </div>
       <div className="adm-toolbar">
         <select value={module} onChange={e => handleModuleChange(e.target.value)}>
-          {MODULES.map(m => <option key={m} value={m}>{MODULE_ICONS[m]} {m.charAt(0).toUpperCase() + m.slice(1)}</option>)}
+          {MODULES.map(m => <option key={m} value={m}>{m.charAt(0).toUpperCase() + m.slice(1)}</option>)}
         </select>
         <input type="number" placeholder="User ID (optional)..." value={userId} onChange={e => setUserId(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearch()} />
         <button className="adm-btn" onClick={handleSearch}>Search</button>

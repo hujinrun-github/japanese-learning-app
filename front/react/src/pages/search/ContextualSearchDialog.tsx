@@ -1,6 +1,10 @@
 import { StudySupplement, StudyExampleRows, useStudySupplement } from '@/components/studycontent/StudySupplement'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link,useLocation } from 'react-router-dom'
+import {grammarIntent,recordGrammarExposure} from '../grammar/intent'
+import {useLibrary} from '../study/Practice'
+import {useInterfaceText} from '@/i18n/interfaceText'
+import {safeReturnTo} from '@/router/returnTo'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/Badge'
 import type { GrammarPoint, Word } from '@/types/api'
@@ -30,7 +34,9 @@ export default function ContextualSearchDialog({ target, onClose }: { target: Co
   const [translationSeed, setTranslationSeed] = useState<string | null>(null)
   const invalid = !!input.trim() && !validSearchKeyword(input.trim())
   const globalLookup = !target.source && !target.keyword && !target.entry
+  const loc=useLocation()
   const fullSearchParams = new URLSearchParams()
+  if(!loc.pathname.startsWith('/search'))fullSearchParams.set('back',safeReturnTo(loc.pathname+loc.search+loc.hash))
   if (query) fullSearchParams.set('q', query)
   if (filter !== 'all') fullSearchParams.set('type', filter)
   if (mode === 'translate') fullSearchParams.set('mode', 'translate')
@@ -84,8 +90,8 @@ export default function ContextualSearchDialog({ target, onClose }: { target: Co
             </button>
             <h2 id={title}>{t(globalLookup ? 'search.title' : 'search.inContext')}</h2>
           </div>
-          {globalLookup && (
-            <Link className={styles.fullSearch} to={{ pathname: '/search', search: fullSearchParams.toString() }}>
+          {(
+            <Link onClick={onClose} className={styles.fullSearch} to={{ pathname: '/search', search: fullSearchParams.toString() }}>
               {t('search.openFullPage')}
             </Link>
           )}
@@ -196,9 +202,22 @@ function WordPreview({ id }: { id: number }) {
 function GrammarPreview({ id }: { id: number }) {
   const { t } = useTranslation()
   const supplement = useStudySupplement('grammar', id)
+  const store=useLibrary()
+  const ui=useInterfaceText()
+  const [revealed,setRevealed]=useState<number>()
+  const [waiting,setWaiting]=useState(false)
   const { result, retry } = useLookup<GrammarPoint>(`/api/v1/grammar/${id}`)
   if (result.status !== 'ready') return <PreviewStatus status={result.status} retry={retry} />
   const point = result.data
+  if(point.quiz_questions?.length&&revealed!==point.id)return <article className={searchStyles.entry}>
+    <h3>{ui(grammarIntent(point))}</h3>
+    <p>{ui('先独立补全句子，再换到下一个语境。查看例句会记录为辅助。')}</p>
+    <button type="button" disabled={waiting} onClick={async()=>{
+      setWaiting(true)
+      try{if(await recordGrammarExposure(point,store))setRevealed(point.id)}
+      finally{setWaiting(false)}
+    }}>{ui('查看接续、用法与例句')}</button>
+  </article>
   return (
     <article className={searchStyles.entry}>
       <header className={searchStyles.entryHead}>

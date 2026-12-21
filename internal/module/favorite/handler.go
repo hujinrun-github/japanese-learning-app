@@ -90,7 +90,7 @@ func (t Target) valid() bool {
 		id, position, ok := strings.Cut(t.Key, ":")
 		return ok && validNumber(id, 1) && validNumber(position, 0)
 	case "reading_sentence":
-		return t.Key == "home-mini-reading"
+		return t.Key == "home-mini-reading" || strings.HasPrefix(t.Key, "study-") && len(t.Key) <= 80
 	case "writing":
 		return len(t.Key) > 0 && len(t.Key) <= 100 && strings.IndexFunc(t.Key, func(r rune) bool {
 			return !('a' <= r && r <= 'z' || '0' <= r && r <= '9' || r == '-')

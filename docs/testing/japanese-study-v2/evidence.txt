@@ -1,0 +1,168 @@
+2026-12-19  本地运行日志节选。仅保留汇总、命名断言、独立复现和查询次数。
+
+smoke 第 1 轮
+ Test Files  21 passed (21)
+      Tests  186 passed (186)
+--- PASS: TestV2LostResponseAtPlanMidnight (0.14s)
+--- PASS: TestV2RejectedPairIsAtomic (0.12s)
+--- PASS: TestV2ExhaustedPlaceAfterEarlyCheck (0.47s)
+--- PASS: TestV2PlaybackBoundaries (0.00s)
+--- PASS: TestV2EarlySlowAcrossTargets (0.00s)
+    study_migration_test.go:95: 031 queue and three pages in 12 reads, 7.882667ms
+    study_migration_test.go:95: 033 queue and three pages in 12 reads, 7.830041ms
+Chrome 159.0.8154.108
+planPresets C01 C03 F16 F17: 2/3/5 idle days, empty return, quiet hold
+umbrella G03 G04 G05: 1/2, 2026-12-22 + 2026-12-20
+bakery F05 F07 F10: no promotion or reopened priority
+wordQueue B12: 0 after spelling, 0 after offline, 1 after lost response + retry
+--- PASS: TestV2Journeys (65.89s)
+server stopped
+
+smoke 第 2 轮
+ ✓ src/pages/study/switches.test.tsx > 总入口 on 和首页 on 的组合
+ ✓ src/pages/study/switches.test.tsx > 总入口 on 和首页 off 的组合
+ ✓ src/pages/study/switches.test.tsx > 总入口 off 和首页 on 的组合
+ ✓ src/pages/study/switches.test.tsx > 总入口 off 和首页 off 的组合
+ ✓ src/pages/study/journeys.test.tsx > 今日入口 首次
+ ✓ src/pages/study/journeys.test.tsx > 今日入口 回归无旧题
+ ✓ src/pages/study/journeys.test.tsx > 今日入口 回归有旧题
+ ✓ src/pages/study/journeys.test.tsx > 今日入口 安静只剩听力
+ ✓ src/pages/study/journeys.test.tsx > 换题已验证且耗尽时仍能回到两个原句，只有时间置顶
+ ✓ src/pages/study/journeys.test.tsx > 成果分开呈现跨周练习日、正式首答、小测、自评和原题重做
+ ✓ src/pages/study/journeys.test.tsx > 原队列只给同词最高优先级的一个入口 gateRead0
+ ✓ src/pages/study/journeys.test.tsx > 原队列只给同词最高优先级的一个入口
+ Test Files  21 passed (21)
+      Tests  186 passed (186)
+--- PASS: TestV2LostResponseAtPlanMidnight (0.12s)
+--- PASS: TestV2RejectedPairIsAtomic (0.11s)
+--- PASS: TestV2ExhaustedPlaceAfterEarlyCheck (0.46s)
+    --- PASS: TestV2ExhaustedPlaceAfterEarlyCheck/pass (0.12s)
+    --- PASS: TestV2ExhaustedPlaceAfterEarlyCheck/placeOnly (0.12s)
+    --- PASS: TestV2ExhaustedPlaceAfterEarlyCheck/slow (0.11s)
+    --- PASS: TestV2ExhaustedPlaceAfterEarlyCheck/wrongThenFixed (0.12s)
+--- PASS: TestV2PlaybackBoundaries (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/west/zeroSlowThenFull (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/west/reversedSlowThenFull (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/west/tailOnly (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/west/stopped (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/day0/zeroSlowThenFull (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/day0/reversedSlowThenFull (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/day0/tailOnly (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/day0/stopped (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/hear/zeroSlowThenFull (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/hear/reversedSlowThenFull (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/hear/tailOnly (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/hear/stopped (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/place1/zeroSlowThenFull (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/place1/reversedSlowThenFull (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/place1/tailOnly (0.00s)
+    --- PASS: TestV2PlaybackBoundaries/place1/stopped (0.00s)
+--- PASS: TestV2EarlySlowAcrossTargets (0.00s)
+    --- PASS: TestV2EarlySlowAcrossTargets/altPlace (0.00s)
+    --- PASS: TestV2EarlySlowAcrossTargets/day1 (0.00s)
+    --- PASS: TestV2EarlySlowAcrossTargets/voice1 (0.00s)
+--- PASS: TestCatalog (0.00s)
+--- PASS: TestClock (0.00s)
+--- PASS: TestReminder (0.00s)
+--- PASS: TestStorage (0.12s)
+--- PASS: TestPlan (0.00s)
+--- PASS: TestSkillBoundaries (0.00s)
+--- PASS: TestCrossModule (0.00s)
+--- PASS: TestStages (0.00s)
+--- PASS: TestPlayback (0.00s)
+--- PASS: TestSelfAndReading (0.00s)
+--- PASS: TestRoundBoundaries (0.00s)
+--- PASS: TestHistoryIsolationAndArchive (0.12s)
+--- PASS: TestReturnAndNewLesson (0.00s)
+--- PASS: TestPartialExposure (0.00s)
+--- PASS: TestScopeAndExhaustion (0.00s)
+--- PASS: TestWordGridAndHelp (0.00s)
+--- PASS: TestPracticeDayAndManualCheckIn (0.11s)
+--- PASS: TestShortBudgetAndRest (0.00s)
+--- PASS: TestWordModes (0.00s)
+--- PASS: TestMaterialAnswers (0.00s)
+--- PASS: TestExposureOrder (0.00s)
+--- PASS: TestHintScope (0.00s)
+    study_migration_test.go:95: 031 queue and three pages in 12 reads, 7.954375ms
+    study_migration_test.go:95: 033 queue and three pages in 12 reads, 7.817583ms
+--- PASS: TestStudyUpgradeFrom031 (0.18s)
+--- PASS: TestWordStoreListByLevelLoadsExamplesInBatch (0.22s)
+    --- PASS: TestWordStoreListByLevelLoadsExamplesInBatch/水 (0.00s)
+    --- PASS: TestWordStoreListByLevelLoadsExamplesInBatch/山 (0.00s)
+    --- PASS: TestWordStoreListByLevelLoadsExamplesInBatch/空 (0.00s)
+--- PASS: TestConcurrentRetryRating (0.12s)
+--- PASS: TestRateRetry (0.00s)
+--- PASS: TestMonthlyCheckInsHTTP (0.14s)
+    --- PASS: TestMonthlyCheckInsHTTP/leap_month (0.00s)
+    --- PASS: TestMonthlyCheckInsHTTP/default_plan_timezone (0.00s)
+    --- PASS: TestMonthlyCheckInsHTTP/no_plan_fallback_timezone (0.00s)
+    --- PASS: TestMonthlyCheckInsHTTP/future_month (0.00s)
+    --- PASS: TestMonthlyCheckInsHTTP/year_boundary (0.00s)
+    --- PASS: TestMonthlyCheckInsHTTP/unauthenticated (0.00s)
+    --- PASS: TestMonthlyCheckInsHTTP/invalid_month (0.00s)
+    --- PASS: TestMonthlyCheckInsHTTP/non_padded_month (0.00s)
+    --- PASS: TestMonthlyCheckInsHTTP/full_date (0.00s)
+    --- PASS: TestMonthlyCheckInsHTTP/zero_year (0.00s)
+--- PASS: TestWordReviewPlanTracksRatingsAndChecksInAtTarget (0.19s)
+--- PASS: TestPostgresLessonSentenceTranslation (0.29s)
+    --- PASS: TestPostgresLessonSentenceTranslation/exact_answer (0.00s)
+    --- PASS: TestPostgresLessonSentenceTranslation/equivalent_answer (0.00s)
+    --- PASS: TestPostgresLessonSentenceTranslation/polarity_changed (0.00s)
+    --- PASS: TestPostgresLessonSentenceTranslation/uncertain_answer (0.00s)
+    --- PASS: TestPostgresLessonSentenceTranslation/missing_reference (0.00s)
+    --- PASS: TestPostgresLessonSentenceTranslation/unknown_sentence (0.00s)
+    --- PASS: TestPostgresLessonSentenceTranslation/invalid_position (0.00s)
+    --- PASS: TestPostgresLessonSentenceTranslation/empty_submission (0.00s)
+    --- PASS: TestPostgresLessonSentenceTranslation/large_submission (0.00s)
+    --- PASS: TestPostgresLessonSentenceTranslation/authentication_required (0.00s)
+    --- PASS: TestPostgresLessonSentenceTranslation/another_session_can_resume_and_sees_the_catalog_completion (0.00s)
+--- PASS: TestStudyRollback (0.22s)
+Chrome 159.0.8154.108
+planPresets C01 C03 F16 F17: 2/3/5 idle days, empty return, quiet hold
+umbrella G03 G04 G05: 1/2, 2026-12-22 + 2026-12-20
+bakery F05 F07 F10: no promotion or reopened priority
+wordQueue B12: 0 after spelling, 0 after offline, 1 after lost response + retry
+    study_journeys_test.go:144: verified 2: SELECT count(*) FROM study_attempts a JOIN users u ON u.id=a.user_id WHERE u.email='umbrella@example.test' AND a.first_try AND a.result->>'Formal'='true'
+    study_journeys_test.go:144: verified 2: SELECT count(*) FROM study_commands c JOIN users u ON u.id=c.user_id WHERE u.email='umbrella@example.test' AND c.event->>'Op'='submit'
+    study_journeys_test.go:144: verified 1: SELECT count(*) FROM word_records WHERE word_id=1 AND jsonb_array_length(review_history_json)=1
+    study_journeys_test.go:144: verified 1: SELECT count(*) FROM study_plan_task_completions WHERE task_id='words'
+    study_journeys_test.go:144: verified 1: SELECT count(*) FROM study_attempts WHERE item='gateRead0' AND first_try
+--- PASS: TestV2Journeys (68.52s)
+server stopped
+
+reference 第 1 轮
+--- PASS: TestStudyBrowser (94.68s)
+--- PASS: TestStudyBrowserHome (2.77s)
+server stopped
+
+reference 第 2 轮
+A05 E04 guest login anchor, old list filters and studio review passed
+G05 E03 passed
+A02 B06 B10 B14 B18 B19 F03 F12 F13 F15 passed
+B01 B02 B03 B13 B15 B16 B17 B18 F01 F14 G03 seven groups passed
+C09 G02 passed
+D04 D07 F06 C09 quiet passed
+C08 1/3 E02 lost response E06 audio failure passed
+F05 F07 F10 F16 F20 C01 C02 C06 passed
+D08 D09 D10 F11 passed
+A03 synthetic IME A04 B04 B08 passed
+B12 legacy lost response retry passed
+D11 synthetic media local playback, delete and leave passed
+--- PASS: TestStudyBrowser (91.85s)
+A01 scheduled primary action and draft resume passed
+--- PASS: TestStudyBrowserHome (2.77s)
+server stopped
+
+repro 第 1 轮
+    catalog_repro_test.go:23: preflight accepted place1.Track="missing-blind" without playable media
+    catalog_repro_test.go:23: preflight accepted dict01.Track="missing-line" without playable media
+    catalog_repro_test.go:23: preflight accepted voice1.Track="testL9" without playable media
+--- FAIL: TestV2ReproMissingRecording (0.00s)
+server stopped
+
+repro 第 2 轮
+    catalog_repro_test.go:23: preflight accepted place1.Track="missing-blind" without playable media
+    catalog_repro_test.go:23: preflight accepted dict01.Track="missing-line" without playable media
+    catalog_repro_test.go:23: preflight accepted voice1.Track="testL9" without playable media
+--- FAIL: TestV2ReproMissingRecording (0.00s)
+server stopped

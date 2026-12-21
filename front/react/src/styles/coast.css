@@ -1,0 +1,138 @@
+html:root {
+  --ink: #163942;
+  --paper: #fffefa;
+  --mist: #f3f6f2;
+  --soft: #e3f0ea;
+  --rule: #d2dfd9;
+  --accent: #056b60;
+  --muted: #506a6d;
+  --contrast: #fffefa;
+  --red: #a43e2c;
+  --color-bg: var(--mist);
+  --color-bg-surface: var(--paper);
+  --color-bg-elevated: var(--paper);
+  --color-brand: var(--accent);
+  --color-brand-hover: color-mix(in srgb, var(--accent), var(--ink) 25%);
+  --color-brand-light: var(--soft);
+  --color-brand-subtle: var(--mist);
+  --color-text: var(--ink);
+  --color-text-secondary: var(--muted);
+  --color-text-muted: var(--muted);
+  --color-text-inverse: var(--contrast);
+  --color-border: var(--rule);
+  --color-border-focus: var(--accent);
+  --color-border-strong: color-mix(in srgb, var(--rule), var(--ink) 20%);
+  --font-family-base:
+    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --mincho: 'Hiragino Mincho ProN', 'Yu Mincho', 'Songti SC', 'Noto Serif CJK JP', serif;
+  --radius-sm: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+}
+html:root[data-theme='night'] {
+  color-scheme: dark;
+  --ink: #fff1dc;
+  --paper: #1c3548;
+  --mist: #122738;
+  --soft: #234655;
+  --rule: #426374;
+  --accent: #98dfcc;
+  --contrast: #102736;
+  --muted: #b3c7ce;
+  --red: #ffb883;
+  --color-error: #ffb8a5;
+  --color-error-light: #4b3031;
+  --color-success: #aff2ce;
+  --color-success-light: #17443f;
+  --color-warning: #ffe1a8;
+  --color-warning-light: #54422c;
+}
+body {
+  background: var(--mist);
+  color: var(--ink);
+  font-family: var(--font-family-base);
+}
+body :is(h1, h2, h3) {
+  font-family: var(--font-family-base);
+}
+body :is([lang='ja'], .brand-mark) {
+  font-family: var(--mincho);
+}
+body :is(button, summary, select, input:not([type='checkbox'], [type='radio'], [type='range']), textarea) {
+  min-height: 44px;
+}
+body :is(button, select, input, textarea) {
+  border-radius: 10px;
+  max-width: 100%;
+  scroll-margin-block: 88px;
+}
+body :is(button, select) {
+  color: inherit;
+}
+body :is(summary, button, a) {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+body summary {
+  padding-block: 10px;
+  color: var(--accent);
+  font-weight: 600;
+}
+body :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+body :is(input, textarea):focus {
+  box-shadow: 0 0 0 3px var(--soft);
+}
+body .brand-mark {
+  background: var(--accent);
+  color: var(--contrast);
+  border-radius: 10px;
+}
+body :is(input[type='checkbox'], input[type='radio']) {
+  accent-color: var(--accent);
+}
+html:root:not([data-theme='night']) {
+  --color-error: #9f352f;
+  --color-error-light: #ffede8;
+  --color-warning: #73501c;
+  --color-warning-light: #fcf3d9;
+}
+body :is(button, input, select, textarea) {
+  font-family: inherit;
+}
+body :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select) {
+  background-color: var(--paper);
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 600px) {
+  body :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}
+body [hidden] {
+  display: none !important;
+}
+body :is(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+body :is(button, select, input):disabled {
+  cursor: not-allowed;
+}
+body :is(button, [role='button'], input, a):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

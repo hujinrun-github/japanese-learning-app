@@ -13,7 +13,6 @@ interface SpeakingQuestion {
 const LEVELS = ['', 'N5', 'N4', 'N3', 'N2', 'N1']
 const LVL_CSS: Record<string, string> = { N5: 'adm-lvlN5', N4: 'adm-lvlN4', N3: 'adm-lvlN3', N2: 'adm-lvlN2', N1: 'adm-lvlN1' }
 const TYPES = ['read_aloud', 'picture_description', 'free_talk', 'question_answer']
-const TYPE_ICONS: Record<string, string> = { read_aloud: '📖', picture_description: '🖼', free_talk: '💬', question_answer: '❓' }
 const PAGE_SIZE = 20
 
 const emptyForm = { type: 'read_aloud', title: '', text: '', audio_url: '', jlpt_level: 'N5' }
@@ -158,13 +157,13 @@ export default function SpeakingPage() {
         </select>
         <select value={type} onChange={e => { setType(e.target.value); setPage(1); setSelectedIds(new Set()) }}>
           <option value="">All Types</option>
-          {TYPES.map(t => <option key={t} value={t}>{TYPE_ICONS[t]} {t}</option>)}
+          {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
         </select>
         <input placeholder="Search title, text..." value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearch()} />
         <button className="adm-btn" onClick={handleSearch}>Search</button>
         <button className="adm-btn" onClick={openCreate}>+ Add New</button>
-        <label className="adm-btnOutline">📥 Import<input type="file" accept=".json" onChange={handleImport} hidden /></label>
-        <label className="adm-ttsToggle"><input type="checkbox" checked={showTTSSettings} onChange={e => { setShowTTSSettings(e.target.checked); if (!e.target.checked) setTTSConfig(defaultTTSConfig) }} />🎙 Audio</label>
+        <label className="adm-btnOutline">Import<input type="file" accept=".json" onChange={handleImport} hidden /></label>
+        <label className="adm-ttsToggle"><input type="checkbox" checked={showTTSSettings} onChange={e => { setShowTTSSettings(e.target.checked); if (!e.target.checked) setTTSConfig(defaultTTSConfig) }} />Audio</label>
         {(showTTSSettings || selectedVisibleItems.length > 0) && <button className="adm-btnOutline" onClick={handleBatchAudio} disabled={batchingAudio || selectedVisibleItems.length === 0}>{batchingAudio ? 'Generating...' : `Regenerate Selected Audio (${selectedVisibleItems.length})`}</button>}
       </div>
       {showTTSSettings && <TTSConfigFields config={ttsConfig} onChange={setTTSConfig} showForce />}
@@ -188,14 +187,14 @@ export default function SpeakingPage() {
                       />
                     </td>
                     <td className="adm-id">{q.id}</td>
-                    <td><span className="adm-typeBadge">{TYPE_ICONS[q.type] || ''} {q.type}</span></td>
+                    <td><span className="adm-typeBadge">{q.type}</span></td>
                     <td className="adm-kanji">{q.title}</td>
                     <td className="adm-textCell" title={q.text}>{q.text || '-'}</td>
                     <td><span className={`adm-levelBadge ${LVL_CSS[q.jlpt_level] || ''}`}>{q.jlpt_level}</span></td>
                     <td><AudioRegenButton text={q.text} audioUrl={q.audio_url?.startsWith('http') ? q.audio_url : undefined} module="example" onRegenerated={() => fetchItems()} /></td>
                     <td className="adm-actions">
-                      <button onClick={() => openEdit(q)}>✏️ Edit</button>
-                      <button className="adm-btnDanger" onClick={() => handleDelete(q.id)}>🗑 Delete</button>
+                      <button onClick={() => openEdit(q)}>Edit</button>
+                      <button className="adm-btnDanger" onClick={() => handleDelete(q.id)}>Delete</button>
                     </td>
                   </tr>
                 ))

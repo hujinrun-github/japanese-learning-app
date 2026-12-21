@@ -65,7 +65,7 @@
 .recordAnswer { font-size: var(--font-size-md); color: var(--color-text); margin-bottom: var(--space-2); }
 .feedbackText, .recordPrompt, .recordAnswer { white-space: pre-wrap; overflow-wrap: anywhere; }
 .recordBottom { display: flex; align-items: center; gap: var(--space-3); }
-.scoreBadge { font-size: var(--font-size-xs); font-weight: 700; padding: 2px 10px; border-radius: var(--radius-full); color: #fff; white-space: nowrap; }
+.scoreBadge { font-size: var(--font-size-xs); font-weight: 700; padding: 2px 10px; border-radius: var(--radius-full); color: var(--contrast); white-space: nowrap; }
 .recordRef { font-size: var(--font-size-sm); color: var(--color-success); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (max-width: 560px) {

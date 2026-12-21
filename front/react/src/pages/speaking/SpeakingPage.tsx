@@ -1,13 +1,14 @@
+import {useInterfaceText} from '@/i18n/interfaceText'
+import {Recall,useWork} from '../study/Practice'
 import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { useState, useEffect, useReducer, useRef } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link,useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from '@/api/client'
 import { DailyPracticeProgress } from '@/components/ui/DailyPracticeProgress'
 import { useDailyPracticeProgress } from '@/hooks/useDailyPracticeProgress'
 import { Spinner } from '@/components/ui/Spinner'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useWavRecorder } from '@/hooks/useWavRecorder'
 import { useSpeakingPlayback } from '@/hooks/useSpeakingPlayback'
 import { APIError } from '@/api/client'
@@ -40,9 +41,13 @@ const STATUS_FILTER_OPTIONS: { key: PracticeStatus; labelKey: string }[] = [
 ]
 
 export function SpeakingPage() {
+  const ui = useInterfaceText()
+
   const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const materialID = searchParams.get('material_id')
+  const work=useWork(materialID?'speaking:'+materialID+':voice':'')
+  const hidden=work.w?.Step==='revise'
   const [favoriteMaterialError, setFavoriteMaterialError] = useState(false)
   const { progress, refreshProgress } = useDailyPracticeProgress('speaking')
 
@@ -147,7 +152,7 @@ export function SpeakingPage() {
     apiFetch<SpeakingMaterial>('GET', `/api/v1/speaking/materials/${encodeURIComponent(materialID)}`, undefined, controller.signal)
       .then(material => {
         if (controller.signal.aborted) return
-        setPracticeMaterials([material])
+        setPracticeMaterials(current=>current.some(x=>x.id===material.id)?current:[material])
         void handleSelectMaterial(material)
       })
       .catch(() => { if (!controller.signal.aborted) setFavoriteMaterialError(true) })
@@ -164,7 +169,7 @@ export function SpeakingPage() {
 
   function handleNextMaterial() {
     if (!nextMaterial || submitting) return
-    void handleSelectMaterial(nextMaterial)
+    setSearchParams({...Object.fromEntries(searchParams),material_id:String(nextMaterial.id)})
   }
 
   // select material and enter practice mode
@@ -241,15 +246,19 @@ export function SpeakingPage() {
   }
 
   async function handleStopRecording() {
+    try {await recorder.stop()} catch {setSubmissionError(true)}
+  }
+
+  async function sendForEvaluation(){
+    const recording=recorder.recording
+    if(!recording||evaluating||recorder.isRecording)return
     const materialID = activeMaterialID.current
     const id = requestID.current
     if (materialID === null) return
-    // Includes the asynchronous decoding phase, during which navigation can occur.
     dispatchEvaluation({ type: 'start', materialID, requestID: id })
     const controller = new AbortController()
     evaluationRequest.current = controller
     try {
-      const recording = await recorder.stop()
       if (controller.signal.aborted || id !== requestID.current) return
       const result = await evaluateSpeaking({ audio: recording.blob, material_id: materialID }, controller.signal)
       dispatchEvaluation({ type: 'success', materialID, requestID: id, result })
@@ -284,6 +293,7 @@ export function SpeakingPage() {
       })
       setRecords((current) => [record, ...current.filter((item) => item.id !== record.id)])
       setSubmitted(true)
+      await work.act('answer',autoScore===null?'自评 '+selfRating+' / 5':'原口语评测 '+effectiveScore)
       refreshProgress()
     } catch {
       setSubmissionError(true)
@@ -298,7 +308,8 @@ export function SpeakingPage() {
 
   // ==== view: material list ====
 
-  if (!selectedMaterial) {
+  if(materialID&&String(selectedMaterial?.id)!==materialID)return favoriteMaterialError?<div role="alert">{ui('指定口语材料无法加载。')}<button onClick={()=>location.reload()}>{ui('重试')}</button></div>:<p role="status">{ui('正在读取原材料…')}</p>
+  if (!selectedMaterial||!materialID) {
     return (
       <div className={styles.page}>
         <h1 className={styles.title}>{t('speaking.title')}</h1>
@@ -355,7 +366,7 @@ export function SpeakingPage() {
             <Spinner size="lg" />
           </div>
         ) : filteredMaterials.length === 0 ? (
-          <EmptyState icon="📚" title={t('speaking.materials.empty')} description="" />
+          <EmptyState title={t('speaking.materials.empty')} description="" />
         ) : (
           <div className={styles.materialList}>
             {filteredMaterials.map((m) => (
@@ -365,7 +376,7 @@ export function SpeakingPage() {
                 className={styles.materialCard}
                 onClick={() => {
                   setPracticeMaterials(filteredMaterials)
-                  void handleSelectMaterial(m)
+                  setSearchParams({...Object.fromEntries(searchParams),material_id:String(m.id)})
                 }}
               >
                 <span className={styles.cardHeader}>
@@ -418,12 +429,15 @@ export function SpeakingPage() {
 
       <DailyPracticeProgress progress={progress} />
 
-      <RemotePracticeKnowledgeLinks path={`/api/v1/speaking/materials/${selectedMaterial.id}/knowledge-links`} />
+      <div className="coast-actions"><strong>{hidden?ui('2 / 2　脱稿回应'):ui('1 / 2　听示范，逐句跟读')}</strong>
+      {!work.done&&<button className="coast-primary" disabled={recorder.isRecording||work.busy} onClick={()=>{stopReferencePlayback();resetEvaluation(selectedMaterial.id);recorder.reset();setSelfRating(0);void work.act(hidden?'aid':'revise',hidden?'看稿':'跟读后脱稿')}}>{hidden?ui('查看提示'):ui('遮住原文，脱稿说')}</button>}</div>
+      {hidden&&<p>{ui('试着用自己的话复述，检查信息和停顿。')}{work.w?.Aid&&selectedMaterial.text}</p>}
+      <div hidden={hidden}><RemotePracticeKnowledgeLinks path={`/api/v1/speaking/materials/${selectedMaterial.id}/knowledge-links`} />
       <p className={styles.playbackHint}>{t('speaking.practice.sentenceHint')}</p>
       <SpeakingText lines={practiceLines} annotations={furiganaLines}
         offsets={practiceSentences.map((sentence) => sentence.start)} pronunciation={evaluation?.pronunciation}
         activeSentenceIndex={referencePlayback.activeSentenceIndex}
-        onPlaySentence={(index) => { void handlePlayTTS(index) }} playDisabled={recorder.isRecording} />
+        onPlaySentence={(index) => { void handlePlayTTS(index) }} playDisabled={recorder.isRecording} /></div>
 
       {/* toolbar */}
       <div className={styles.toolbar}>
@@ -456,7 +470,7 @@ export function SpeakingPage() {
           <p style={{ fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
             {t('speaking.practice.playback')}
           </p>
-          <audio controls src={recorder.recording.url} style={{ width: '100%' }} />
+          <div className="coast-actions"><button disabled={evaluating||submitted} onClick={()=>void sendForEvaluation()}>{ui('发送录音评分')}</button><button onClick={()=>{recorder.reset();resetEvaluation(selectedMaterial.id)}}>{ui('删除录音')}</button></div><audio controls src={recorder.recording.url} style={{ width: '100%' }} />
         </div>
       )}
 
@@ -466,7 +480,7 @@ export function SpeakingPage() {
         </p>
       )}
 
-      <p className={styles.scoringHint}>{t('speaking.practice.scoringHint')}</p>
+      <p className={styles.scoringHint}>{ui('录音可在本机回放和删除，选择发送后才上传评分。没有麦克风也可自评。')}</p>
       {evaluating && <p className={styles.errorMsg} role="status">{t('speaking.practice.scoring')}</p>}
       {evaluationError && <p className={styles.errorMsg} role="alert">{evaluationError}</p>}
       <PronunciationFeedback result={evaluation?.pronunciation} recognizedText={evaluation?.recognized_text ?? ''} />
@@ -481,7 +495,7 @@ export function SpeakingPage() {
             <button
               key={i}
               className={`${styles.star} ${i <= selfRating ? styles.starActive : ''}`}
-              onClick={() => setSelfRating(i)}
+              aria-label={'自评 '+i+' 星'} onClick={() => setSelfRating(i)}
             >
               {i <= selfRating ? '★' : '☆'}
             </button>
@@ -489,11 +503,12 @@ export function SpeakingPage() {
         </div>
       </div>
 
+      {work.done&&<Recall w={work.w} again={()=>{setSubmitted(false);setSelfRating(0);recorder.reset();void work.act('retry')}}/>}
       {/* submit */}
       <button
         className={styles.submitBtn}
         onClick={handleSubmit}
-        disabled={(autoScore === null && selfRating === 0) || submitting || submitted || evaluating || recorder.isRecording}
+        disabled={!!work.store&&!hidden||(autoScore === null && selfRating === 0) || submitting || submitted || evaluating || recorder.isRecording}
       >
         {submitting ? <Spinner size="sm" /> : t('speaking.practice.submit')}
       </button>
@@ -521,16 +536,16 @@ export function SpeakingPage() {
           ) : recordsError && records.length === 0 ? (
             <p className={styles.errorMsg} role="alert">{t('speaking.historyError')}</p>
           ) : records.length === 0 ? (
-            <EmptyState icon="🎙️" title={t('speaking.records.empty')} description="" />
+            <EmptyState title={t('speaking.records.empty')} description="" />
           ) : (
             <div className={styles.recordList}>
               {records.map((rec) => (
                 <div key={rec.id} className={styles.recordItem}>
                   <span className={styles.recordDate}>{formatDate(rec.practiced_at)}</span>
                   <span className={styles.scoreBadge}>
-                    {t('speaking.score')} {rec.score}
+                    {ui('原练习记录')} {rec.score}
                   </span>
-                  <StatusBadge status={rec.score >= 80 ? 'pass' : 'needs_work'} />
+                  <Link to={'/speaking?material_id='+rec.material_id}>{ui('重回材料')}</Link>
                 </div>
               ))}
             </div>

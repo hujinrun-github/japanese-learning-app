@@ -20,7 +20,7 @@ export function StudySlotsEditor({ slots, weekdays, onChange }: Props) {
         <label>{slot.title}时长（分钟）<input type="number" required min={5} max={480} value={Number.isNaN(slot.duration_minutes) ? '' : slot.duration_minutes} onChange={e => updateSlot(slot.id, { duration_minutes: e.target.valueAsNumber })} /></label>
       </div>
       <details className={styles.taskDetails}>
-        <summary>📝 查看或调整{slot.title}任务</summary>
+        <summary>查看或调整{slot.title}任务</summary>
         {slot.tasks.map(task => {
           const url = new URL(task.path, 'https://local.invalid')
           const grammar = url.pathname === '/grammar'

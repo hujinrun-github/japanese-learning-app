@@ -91,6 +91,20 @@ export function useWavRecorder(): UseWavRecorderResult {
     setState({ isRecording: false, recording: null, error: null })
   }, [releaseStream, revokeURL])
 
+  // Cancel pending permission as well as live capture when the tab is left.
+  useEffect(() => {
+    const release = () => {
+      if (!urlRef.current || recorderRef.current?.state === 'recording') reset()
+    }
+    const hide = () => { if (document.hidden) release() }
+    document.addEventListener('visibilitychange', hide)
+    window.addEventListener('pagehide', release)
+    return () => {
+      document.removeEventListener('visibilitychange', hide)
+      window.removeEventListener('pagehide', release)
+    }
+  }, [reset])
+
   const start = useCallback(async () => {
     const generation = ++generationRef.current
     releaseStream()
@@ -100,7 +114,7 @@ export function useWavRecorder(): UseWavRecorderResult {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: scoringAudioConstraints(),
       })
-      if (generation !== generationRef.current) { stream.getTracks().forEach(track => track.stop()); return }
+      if (generation !== generationRef.current || document.hidden) { stream.getTracks().forEach(track => track.stop()); return }
       streamRef.current = stream
 
       const mimeType = pickRecorderMimeType((type) => MediaRecorder.isTypeSupported(type))

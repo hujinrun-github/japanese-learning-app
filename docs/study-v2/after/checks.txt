@@ -1,0 +1,148 @@
+2026-12-19 Japanese Study local checks
+Filtered test output. No credentials, identifiers of real accounts or environment values.
+Shared preview /healthz 200, proxy login 200, users/me 200. Local test identity matched.
+Range bytes=0-1 /audio/lessons/shadowing-pilot-n5-day.wav, frontend 404 and backend 404.
+Prototype files matched 15/15. File URL broken images 0.
+
+[coast-verified-go]
+--- PASS: TestLibraryPractice (0.74s)
+--- PASS: TestMaterialTrackPreflight (0.00s)
+    --- PASS: TestMaterialTrackPreflight/place1 (0.00s)
+    --- PASS: TestMaterialTrackPreflight/dict01 (0.00s)
+    --- PASS: TestMaterialTrackPreflight/voice1 (0.00s)
+ok  	japanese-learning-app/internal/module/study	10.106s
+--- PASS: TestV2ReproMissingRecording (0.00s)
+    --- PASS: TestV2ReproMissingRecording/place1 (0.00s)
+    --- PASS: TestV2ReproMissingRecording/dict01 (0.00s)
+    --- PASS: TestV2ReproMissingRecording/voice1 (0.00s)
+ok  	japanese-learning-app/internal/module/study	0.734s
+Go package success lines including the separate repro suite = 38
+
+[coast-verified-ui]
+✓ built in 909ms
+ Test Files  75 passed (75)
+      Tests  742 passed (742)
+ℹ tests 24
+ℹ pass 24
+ℹ fail 0
+✓ built in 385ms
+
+[coast-matrix]
+--- PASS: TestCoastBrowser (72.47s)
+ok  	japanese-learning-app/backend/cmd/server	73.242s
+
+[coast-done]
+CASE navigation
+CASE particle
+CASE outage
+CASE missing
+CASE word1
+CASE grammar1
+CASE reading1
+CASE speaking1
+CASE writing1
+CASE translation1
+CASE listening1
+PLAYED 1 3.949025
+CASE word2
+CASE grammar2
+CASE reading2
+CASE speaking2
+CASE writing2
+CASE translation2
+CASE listening2
+PLAYED 2 4.313061
+CASE auth
+CASE admin
+CASE recording
+CASE legacy-listening
+CASE rating
+CASE cross1
+CASE cross2
+CASE oldroutes
+CASE collision
+CASE language
+CASE zero
+CASE off
+    coast_browser_test.go:109: study_attempts 53
+    coast_browser_test.go:109: word_records 9
+    coast_browser_test.go:109: lesson_translation_submissions 5
+    coast_browser_test.go:109: study_profiles 5
+    coast_browser_test.go:109: listening_attempts 2
+--- PASS: TestCoastBrowser (107.45s)
+ok  	japanese-learning-app/backend/cmd/server	108.226s
+
+[off]
+CASE off
+--- PASS: TestCoastBrowser (7.14s)
+
+[rawsmoke]
+      Tests  200 passed (200)
+--- FAIL: TestV2Journeys (12.86s)
+
+[reference]
+--- FAIL: TestStudyBrowser (28.08s)
+--- FAIL: TestStudyBrowserHome (8.17s)
+
+[replay5]
+--- PASS: TestV2Journeys (63.27s)
+
+[replay7]
+D01 D02 D05 D06 G01 C05 C06 passed 2026-12-19
+A05 E04 guest login anchor, old list filters and studio review passed
+D13 F09 C07 passed 2026-12-20
+G05 E03 passed
+A02 B06 B10 B14 B18 B19 F03 F12 F13 F15 passed
+B01 B02 B03 B13 B15 B16 B17 B18 F01 F14 G03 seven groups passed
+C09 G02 passed
+D04 D07 F06 C09 quiet passed
+C08 1/3 E02 lost response E06 audio failure passed
+D08 D09 D10 F11 passed
+A03 synthetic IME A04 B04 B08 passed
+B12 legacy lost response retry passed
+D11 synthetic media local playback, delete and leave passed
+--- PASS: TestStudyBrowser (93.40s)
+A01 scheduled primary action and draft resume passed
+--- PASS: TestStudyBrowserHome (2.75s)
+
+[live-end]
+http://localhost:35173/lesson?level=N5 单练 · 日语学习 168 true 0
+http://localhost:35173/lesson?level=N5 单练 · 日语学习 168 true 0
+http://localhost:35173/ 今日 · 日语学习 267 false 0
+http://localhost:35173/ 今日 · 日语学习 267 false 0
+http://localhost:35173/lesson?level=N5 单练 · 日语学习 168 true 0
+http://localhost:35173/ 今日 · 日语学习 181 false 0
+
+[Route checks]
+1360 px. 60 entries. 60 matched. 0 overflow. 0 uncaught errors.
+390 px. 60 entries. 60 matched. 0 overflow. 0 uncaught errors.
+320 px. 60 entries. 60 matched. 0 overflow. 0 uncaught errors.
+
+[Practice records from isolated main test identity]
+detail:1:0 | 私の一日 | 八時半 | 错误 | 已纠正 | 2026-12-20
+detail:2:2 | はじめまして | 二年生 | 错误 | 已纠正 | 2026-12-20
+grammar:1:1 | 〜は〜です | で | 错误 | 已纠正 | 2026-12-20
+grammar:1:2 | 〜は〜です | が | 错误 | 错误 | 2026-12-20
+grammar:2:3 | 〜が好きです／嫌いです | で | 错误 | 已纠正 | 2026-12-20
+grammar:2:4 | 〜が好きです／嫌いです | は | 错误 | 错误 | 2026-12-20
+lesson:1:0 | 私の一日 | 八時半に学校へ行きます。 | 错误 | 已纠正 | 2026-12-20
+lesson:2:0 | はじめまして |  |  |  | 
+lesson:2:2 | はじめまして | 私は田中と申します。 | 错误 | 已纠正 | 2026-12-20
+listening:6:1 | 朝の市場 | 間違い。 | 错误 | 已纠正 | 2026-12-20
+listening:7:1 | 図書館の休み | 間違い。 | 错误 | 已纠正 | 2026-12-20
+particle:1:time | 时间点 · 七時 | で | 错误 | 错误 | 2026-12-20
+particle:2:place | 动作地点 · 図書館 | で | 独立 | 独立 | 2026-12-22
+speaking:1:voice | 挨拶の基本 | 自评 3 / 5 | 自评 | 自评 | 2026-12-20
+speaking:2:voice | 自己紹介 | 自评 3 / 5 | 自评 | 自评 | 2026-12-20
+translation:1:jp2cn | 明日は雨なので、家で本を読みます。 | 因为明天下雨，所以在家看书。 | 待核验 | 待核验 | 2026-12-20
+translation:2:cn2jp | 明天下午三点在车站等你。 | 明日の午後三時に駅で待っています。 | 待核验 | 待核验 | 2026-12-20
+word:1:1 | 水 | 水，水分 | 独立 | 独立 | 2026-12-22
+word:1:3 | 水 | やま | 错误 | 已纠正 | 2026-12-20
+word:2:1 | 山 | 山 | 独立 | 独立 | 2026-12-22
+word:2:3 | 山 | みず | 错误 | 已纠正 | 2026-12-20
+word:3:3 | 川 | かわ | 独立 | 独立 | 2026-12-22
+word:4:3 | 日本語 | にほんご | 独立 | 独立 | 2026-12-22
+word:50:3 | 音楽 | やま | 错误 | 已纠正 | 2026-12-20
+word:7:3 | 学校 | やま | 错误 | 已纠正 | 2026-12-20
+writing:favorite-place:essay | 我喜欢的一个地方 | 週末は公園で友達と一緒に走ります。毎日楽しいです。 | 待核验 | 待核验 | 2026-12-20
+writing:weekend:essay | 我的周末 | 私は学生です。東京で日本語を勉強しています。毎日楽しいです。 | 待核验 | 待核验 | 2026-12-20

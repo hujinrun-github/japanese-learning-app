@@ -1,0 +1,190 @@
+2026-12-19  japanese-study-v2   ca045ad + working tree
+Go 1.27.5 darwin/arm64   Chrome 159   Node 24.24.0   PostgreSQL 19.0
+79 个用例，81 个文件或命名引用，7 项真机模板
+
+[react / admin]
+✓ built in 870ms
+Test Files  75 passed (75)
+Tests  747 passed (747)
+ℹ pass 24
+ℹ fail 0
+ℹ skipped 0
+✓ built in 369ms
+
+[make -e test] 476 top-level PASS, 7 SKIP
+--- PASS: TestStudyRollback (0.86s)
+--- SKIP: TestBestLagSelfOnPilotAudio (0.00s)
+--- PASS: TestNoteSyncStateJoinedQueries (0.24s)
+--- PASS: TestStudyUpgradeFrom031 (0.28s)
+--- SKIP: TestFlowSpaceCrossProjectSource (0.00s)
+--- SKIP: TestPilotAudioIsDecodable (0.00s)
+--- SKIP: TestPilotLiveHTTPEvaluation (0.00s)
+--- SKIP: TestPilotAdviceIsConcrete (0.00s)
+--- SKIP: TestPilotEndToEndEvaluation (0.00s)
+--- SKIP: TestS7PilotAudioRegression (0.00s)
+--- PASS: TestV2ExhaustedPlaceAfterEarlyCheck (5.28s)
+--- PASS: TestPracticeDayAndManualCheckIn (0.55s)
+--- PASS: TestExposureOrder (0.00s)
+--- PASS: TestMonthlyCheckInsHTTP (0.87s)
+
+[run.sh repro]
+--- PASS: TestV2ReproMissingRecording (0.00s)
+--- PASS: TestV2ReproMissingRecording/place1 (0.00s)
+--- PASS: TestV2ReproMissingRecording/dict01 (0.00s)
+--- PASS: TestV2ReproMissingRecording/voice1 (0.00s)
+
+[run.sh smoke]
+Tests  205 passed (205)
+planPresets C01 C03 F16 F17: 2/3/5 idle days, empty return, quiet hold
+umbrella G03 G04 G05: 1/2, 2026-12-22 + 2026-12-20
+bakery F05 F07 F10: no promotion or reopened priority
+wordQueue B12: 0 after spelling, 0 after offline, 1 after lost response + retry
+--- PASS: TestV2Journeys (65.89s)
+
+[run.sh browser]
+planPresets C01 C03 F16 F17: 2/3/5 idle days, empty return, quiet hold
+umbrella G03 G04 G05: 1/2, 2026-12-22 + 2026-12-20
+bakery F05 F07 F10: no promotion or reopened priority
+wordQueue B12: 0 after spelling, 0 after offline, 1 after lost response + retry
+--- PASS: TestV2Journeys (65.98s)
+
+[run.sh reference]
+D01 D02 D05 D06 G01 C05 C06 passed 2026-12-19
+A05 E04 guest login anchor, old list filters and studio review passed
+D13 F09 C07 passed 2026-12-20
+G05 E03 passed
+A02 B06 B10 B14 B18 B19 F03 F12 F13 F15 passed
+B01 B02 B03 B13 B15 B16 B17 B18 F01 F14 G03 seven groups passed
+C09 G02 passed
+D04 D07 F06 C09 quiet passed
+C08 1/3 E02 lost response E06 audio failure passed
+F05 F07 F10 F16 F20 C01 C02 C06 passed
+D08 D09 D10 F11 passed
+A03 synthetic IME A04 B04 B08 passed
+B12 legacy lost response retry passed
+D11 synthetic media local playback, delete and leave passed
+--- PASS: TestStudyBrowser (94.70s)
+A01 scheduled primary action and draft resume passed
+--- PASS: TestStudyBrowserHome (3.11s)
+
+[recheck/run.sh review]
+RUN plan
+RUN night
+RUN media
+RUN admin
+RUN proof
+RUN grammar
+RUN invalid
+RUN pending
+RUN recommend
+RUN reset
+RUN conflict
+RUN gap2
+RUN gap3
+RUN gap5
+RUN source
+RUN review
+RUN singlehint
+RUN midnight
+RUN history
+RUN filters
+RUN links
+RUN restore
+RUN adminrights
+RUN createplan
+RUN wordscope
+RUN interface
+RUN mic
+RUN totals
+RUN weekly
+RUN equivalence
+RUN archives
+RUN routeMix
+RUN nested
+RUN slow6
+RUN slow7
+RUN lookup
+RUN swap
+RUN offline
+RUN forms
+RUN connection
+RUN newnote
+coast_browser_test.go:164: study_attempts 47
+coast_browser_test.go:164: word_records 17
+coast_browser_test.go:164: lesson_translation_submissions 0
+coast_browser_test.go:164: study_profiles 28
+coast_browser_test.go:164: listening_attempts 2
+--- PASS: TestCoastBrowser (105.30s)
+
+[recheck/run.sh paths]
+CASE navigation
+CASE particle
+CASE outage
+CASE missing
+CASE word1
+CASE grammar1
+CASE reading1
+CASE speaking1
+CASE writing1
+CASE translation1
+CASE listening1
+PLAYED 1 3.949025
+CASE word2
+CASE grammar2
+CASE reading2
+CASE speaking2
+CASE writing2
+CASE translation2
+CASE listening2
+PLAYED 2 4.313061
+CASE auth
+CASE admin
+CASE recording
+CASE legacy-listening
+CASE rating
+CASE cross1
+CASE cross2
+CASE oldroutes
+CASE collision
+CASE language
+CASE zero
+CASE off
+coast_browser_test.go:164: study_attempts 53
+coast_browser_test.go:164: word_records 9
+coast_browser_test.go:164: lesson_translation_submissions 5
+coast_browser_test.go:164: study_profiles 5
+coast_browser_test.go:164: listening_attempts 2
+--- PASS: TestCoastBrowser (107.13s)
+
+[recheck/run.sh grid]
+coast_browser_test.go:164: study_attempts 0
+coast_browser_test.go:164: word_records 0
+coast_browser_test.go:164: lesson_translation_submissions 0
+coast_browser_test.go:164: study_profiles 1
+coast_browser_test.go:164: listening_attempts 0
+--- PASS: TestCoastBrowser (72.93s)
+
+[recheck/run.sh off]
+CASE off
+coast_browser_test.go:164: study_attempts 0
+coast_browser_test.go:164: word_records 0
+coast_browser_test.go:164: lesson_translation_submissions 0
+coast_browser_test.go:164: study_profiles 1
+coast_browser_test.go:164: listening_attempts 0
+--- PASS: TestCoastBrowser (8.48s)
+
+[preview read checks] 35173
+30081 /healthz 200, 35173 login and users/me 200, question 4 no answer field
+Original WAV range 35173 / 30081 = 404 / 404
+me, exact question [ [ 200, true ], [ 200, true ] ]
+http://localhost:35173/lesson?level=N5 课文阅读 · 日语学习 168 true 0
+http://localhost:35173/lesson?level=N5 课文阅读 · 日语学习 168 true 0
+http://localhost:35173/ 今日 · 日语学习 263 false 0
+http://localhost:35173/ 今日 · 日语学习 263 false 0
+http://localhost:35173/lesson?level=N5 课文阅读 · 日语学习 168 true 0
+http://localhost:35173/ 今日 · 日语学习 180 false 0
+
+[Original scripts retained locally · SHA-256]
+4b0263c2b5aa0075d6de3918256fbd47d6d3cf1ebf93dd78136a1651420b89f5  study-browser.cjs
+23a30c23ed51966955d9761f25c888e28b17951abcee576b70101e685f832634  study-home.cjs
+d434af9707567193ca4c73c3ff374e9ab798f80a88facd14f21a6b8805500586  study-journeys.cjs

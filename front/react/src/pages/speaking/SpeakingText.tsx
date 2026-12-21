@@ -80,7 +80,7 @@ export function SpeakingText({ lines, annotations, offsets, pronunciation, activ
           {onPlaySentence && <button type="button" className={styles.sentencePlay} disabled={playDisabled}
             aria-label={t('speaking.practice.playSentence', { index: i + 1, defaultValue: '播放第 {{index}} 句' })}
             onClick={() => onPlaySentence(i)}>
-            🔊 {t('speaking.practice.sentence', { defaultValue: '本句' })}
+             {t('speaking.practice.sentence', { defaultValue: '本句' })}
           </button>}
           <DictionaryButton text={line} compact />
         </div>

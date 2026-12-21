@@ -4,7 +4,7 @@
 .header input { width: min(100%, 20rem); min-height: 44px; padding: var(--space-2) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); color: var(--color-text); font: inherit; }
 .filters { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
 .filters button, .favoriteButton { min-height: 44px; padding: var(--space-1) var(--space-3); font: inherit; font-size: var(--font-size-sm); font-weight: 600; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); color: var(--color-text-secondary); cursor: pointer; }
-.filters button[aria-pressed="true"] { background: var(--color-brand); color: white; border-color: var(--color-brand); }
+.filters button[aria-pressed="true"] { background: var(--color-brand); color: var(--contrast); border-color: var(--color-brand); }
 .favoriteButton[aria-pressed="true"] { background: var(--color-brand-light); color: var(--color-brand); }
 .favoriteButton:disabled { cursor: wait; opacity: .65; }
 .favoriteButton:focus-visible, .filters button:focus-visible, .header input:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }

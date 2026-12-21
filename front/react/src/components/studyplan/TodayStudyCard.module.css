@@ -1,37 +1,58 @@
-.card { background: var(--color-bg-surface, #fff); border: 1px solid var(--color-border, #e2e8f0); border-radius: 18px; padding: 24px; min-width: 0; }
+.card { background: var(--color-bg-surface, var(--paper)); border: 1px solid var(--color-border, var(--rule)); border-radius: 18px; padding: 24px; min-width: 0; }
 .header, .slotHeading, .summary, .taskHeading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .header { margin-bottom: 18px; }
-.header h2 { margin: 0; color: #0f172a; font-size: 20px; }
-.header p { color: #64748b; font-size: 12px; margin: 7px 0 0; }
-.manage, .task a, .message a { color: #2563eb; font-size: 13px; text-decoration: none; font-weight: 600; }
+.header h2 { margin: 0; color: var(--ink); font-size: 20px; }
+.header p { color: var(--muted); font-size: 12px; margin: 7px 0 0; }
+.manage, .task a, .message a { color: var(--accent); font-size: 13px; text-decoration: none; font-weight: 600; }
 .manage:hover, .task a:hover { text-decoration: underline; }
-.summary { font-size: 14px; color: #334155; }
-.summary span, .slotHeading span, .taskHeading span { font-size: 12px; color: #64748b; }
-.progress { height: 6px; background: #e2e8f0; border-radius: 8px; overflow: hidden; margin: 12px 0 20px; }
-.progress span { display: block; height: 100%; background: #2563eb; border-radius: inherit; transition: width .2s ease; }
+.summary { font-size: 14px; color: var(--ink); }
+.summary span, .slotHeading span, .taskHeading span { font-size: 12px; color: var(--muted); }
+.progress { height: 6px; background: var(--rule); border-radius: 8px; overflow: hidden; margin: 12px 0 20px; }
+.progress span { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .2s ease; }
 .slots { display: grid; gap: 18px; }
-.slot { border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; min-width: 0; }
+.slot { border: 1px solid var(--rule); border-radius: 12px; padding: 16px; min-width: 0; }
 .slotHeading { border-bottom: 1px solid #eef2f6; padding-bottom: 12px; margin-bottom: 12px; }
-.slotHeading h3 { font-size: 15px; margin: 0; color: #1e293b; }
+.slotHeading h3 { font-size: 15px; margin: 0; color: var(--ink); }
 .slot ul { display: grid; gap: 16px; list-style: none; padding: 0; margin: 0; }
 .slot li { display: flex; gap: 12px; align-items: flex-start; }
 .check { padding: 2px 0; cursor: pointer; flex-shrink: 0; }
-.check input { width: 20px; height: 20px; margin: 0; accent-color: #2563eb; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .check input:disabled { cursor: wait; }
 .automatic { cursor: default; }
-.automatic input:checked:disabled { appearance: none; display: grid; place-items: center; border: 1px solid #047857; border-radius: 5px; background: #047857; cursor: default; opacity: 1; }
-.automatic input:checked::after { content: ''; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.automatic input:checked:disabled { appearance: none; display: grid; place-items: center; border: 1px solid var(--accent); border-radius: 5px; background: var(--accent); cursor: default; opacity: 1; }
+.automatic input:checked::after { content: ''; width: 5px; height: 9px; border: solid var(--paper); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
 .task { min-width: 0; flex: 1; }
-.task strong { font-size: 14px; font-weight: 600; color: #1e293b; }
-.task p { font-size: 13px; color: #64748b; line-height: 1.7; margin: 6px 0; overflow-wrap: anywhere; }
-.task .wordProgress { font-weight: 600; color: #334155; }
-.done .task .wordProgress { color: #047857; }
-.done .task strong { color: #047857; }
-.note, .message { font-size: 13px; color: #64748b; line-height: 1.7; margin: 16px 0 0; }
-.rest { background: #f0fdf4; border-radius: 12px; padding: 20px; color: #166534; }
+.task strong { font-size: 14px; font-weight: 600; color: var(--ink); }
+.task p { font-size: 13px; color: var(--muted); line-height: 1.7; margin: 6px 0; overflow-wrap: anywhere; }
+.task .wordProgress { font-weight: 600; color: var(--ink); }
+.done .task .wordProgress { color: var(--accent); }
+.done .task strong { color: var(--accent); }
+.note, .message { font-size: 13px; color: var(--muted); line-height: 1.7; margin: 16px 0 0; }
+.rest { background: var(--soft); border-radius: 12px; padding: 20px; color: var(--accent); }
 .rest strong { font-size: 18px; }
 .rest p { font-size: 14px; line-height: 1.7; margin: 8px 0 0; }
-.error { padding: 12px; background: #fef2f2; border-radius: 8px; color: #b91c1c; display: flex; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 13px; }
-.error button { font: inherit; color: #b91c1c; background: white; border: 1px solid #fca5a5; padding: 6px 10px; border-radius: 6px; cursor: pointer; flex-shrink: 0; }
+.error { padding: 12px; background: var(--color-error-light); border-radius: 8px; color: var(--color-error); display: flex; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 13px; }
+.error button { font: inherit; color: var(--color-error); background: white; border: 1px solid #fca5a5; padding: 6px 10px; border-radius: 6px; cursor: pointer; flex-shrink: 0; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 @media (max-width: 600px) { .card { padding: 18px; } .slot { padding: 13px; } .slotHeading { gap: 6px; } }
+
+.reading { font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+.reading strong { display: block; font-size: var(--font-size-lg); }
+.reading span { color: var(--color-text-secondary); }
+.readingLinks { margin-top: var(--space-2); display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-4); }
+.readingLinks a, .readingLinks button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-brand);
+}
+.readingLinks .read {
+  background: var(--color-brand);
+  color: var(--color-text-inverse);
+  border-radius: var(--radius-md);
+  padding-inline: var(--space-5);
+}
+.readingLinks .read:hover { background: var(--color-brand-hover); }
+.readingLinks button:hover { text-decoration: underline; }

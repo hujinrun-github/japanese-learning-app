@@ -250,7 +250,7 @@ export function LessonReading({ lessonId, sentences, sentenceAnchor = null }: Le
                 clearSelection()
                 setTapMode(event.target.checked)
               }} />
-              ✏️ {t('lesson.reading.tapMode')}
+              {t('lesson.reading.tapMode')}
             </label>
             <DictionaryButton text={selection?.quote} selected={!!selection} onOpen={clearSelection} />
           </>

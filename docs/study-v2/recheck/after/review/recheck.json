@@ -1,0 +1,1085 @@
+[
+  {
+    "name": "plan",
+    "passed": true
+  },
+  {
+    "name": "night",
+    "passed": true
+  },
+  {
+    "name": "media",
+    "passed": true
+  },
+  {
+    "name": "admin",
+    "passed": true
+  },
+  {
+    "name": "proof",
+    "passed": true
+  },
+  {
+    "name": "grammar",
+    "passed": true,
+    "data": {
+      "grammar:1:1": {
+        "ID": "grammar:1:1",
+        "Answer": "は",
+        "Method": "",
+        "Final": "",
+        "Checks": null,
+        "Tiles": null,
+        "Reveal": false,
+        "Result": "独立",
+        "Day": "2026-12-19",
+        "Due": "2026-12-22",
+        "Draft": "",
+        "Target": "grammar:1:1",
+        "Correction": "は",
+        "Run": "",
+        "Aids": null,
+        "Formal": true,
+        "First": true,
+        "New": false,
+        "Correct": true,
+        "Quiz": false,
+        "Early": false,
+        "Self": false,
+        "Learned": false,
+        "Score": 0
+      },
+      "grammar:1:2": {
+        "ID": "grammar:1:2",
+        "Answer": "です",
+        "Method": "",
+        "Final": "",
+        "Checks": null,
+        "Tiles": null,
+        "Reveal": false,
+        "Result": "独立",
+        "Day": "2026-12-19",
+        "Due": "2026-12-22",
+        "Draft": "",
+        "Target": "grammar:1:2",
+        "Correction": "です",
+        "Run": "",
+        "Aids": null,
+        "Formal": true,
+        "First": true,
+        "New": false,
+        "Correct": true,
+        "Quiz": false,
+        "Early": false,
+        "Self": false,
+        "Learned": false,
+        "Score": 0
+      },
+      "grammar:2:3": {
+        "ID": "grammar:2:3",
+        "Answer": "が",
+        "Method": "",
+        "Final": "",
+        "Checks": null,
+        "Tiles": null,
+        "Reveal": false,
+        "Result": "辅助",
+        "Day": "2026-12-19",
+        "Due": "2026-12-20",
+        "Draft": "",
+        "Target": "grammar:2:3",
+        "Correction": "が",
+        "Run": "",
+        "Aids": [
+          "查看本语法例句"
+        ],
+        "Formal": true,
+        "First": true,
+        "New": false,
+        "Correct": true,
+        "Quiz": false,
+        "Early": false,
+        "Self": false,
+        "Learned": false,
+        "Score": 0
+      },
+      "grammar:2:4": {
+        "ID": "grammar:2:4",
+        "Answer": "が",
+        "Method": "",
+        "Final": "",
+        "Checks": null,
+        "Tiles": null,
+        "Reveal": false,
+        "Result": "辅助",
+        "Day": "2026-12-19",
+        "Due": "2026-12-20",
+        "Draft": "",
+        "Target": "grammar:2:4",
+        "Correction": "が",
+        "Run": "",
+        "Aids": [
+          "查看本语法例句"
+        ],
+        "Formal": true,
+        "First": true,
+        "New": false,
+        "Correct": true,
+        "Quiz": false,
+        "Early": false,
+        "Self": false,
+        "Learned": false,
+        "Score": 0
+      }
+    }
+  },
+  {
+    "name": "invalid",
+    "passed": true
+  },
+  {
+    "name": "pending",
+    "passed": true
+  },
+  {
+    "name": "recommend",
+    "passed": true
+  },
+  {
+    "name": "reset",
+    "passed": true,
+    "data": [
+      "no token → forgot",
+      "expired → login",
+      "valid → login succeeded"
+    ]
+  },
+  {
+    "name": "conflict",
+    "passed": true,
+    "data": {
+      "first": [
+        "初次练习 · 2026-12-19　·　N5　·　3 分钟\n拼读 · 水\n\n已保留上次的位置和输入\n\n继续练习",
+        "初次练习 · 2026-12-19　·　N5　·　3 分钟\n拼读 · 水\n\n已保留上次的位置和输入\n\n继续练习"
+      ],
+      "completed": [
+        true,
+        false
+      ]
+    }
+  },
+  {
+    "name": "gap2",
+    "passed": true,
+    "data": {
+      "gap": 2,
+      "minutes": 8,
+      "returning": false
+    }
+  },
+  {
+    "name": "gap3",
+    "passed": true,
+    "data": {
+      "gap": 3,
+      "minutes": 3,
+      "returning": true
+    }
+  },
+  {
+    "name": "gap5",
+    "passed": true,
+    "data": {
+      "gap": 5,
+      "minutes": 3,
+      "returning": true
+    }
+  },
+  {
+    "name": "source",
+    "passed": true,
+    "data": {
+      "sentence": "初めて店に入った日、時計を見て、帰りの電車に乗り遅れると思った。"
+    }
+  },
+  {
+    "name": "review",
+    "passed": true,
+    "data": {
+      "word:50:3": {
+        "ID": "word:50:3",
+        "Title": "音楽",
+        "Path": "/words/review?back=%2Fstudy%3Fview%3Dreview&form=3&word_id=50",
+        "Draft": "",
+        "Original": "",
+        "Due": "2026-12-21",
+        "Step": "done",
+        "Aid": "",
+        "First": {
+          "ID": "word:50:3",
+          "Answer": "やま",
+          "Method": "",
+          "Final": "",
+          "Checks": null,
+          "Tiles": null,
+          "Reveal": false,
+          "Result": "错误",
+          "Day": "2026-12-19",
+          "Due": "2026-12-20",
+          "Draft": "",
+          "Target": "word:50:3",
+          "Correction": "おんがく",
+          "Run": "",
+          "Aids": null,
+          "Formal": true,
+          "First": true,
+          "New": false,
+          "Correct": false,
+          "Quiz": false,
+          "Early": false,
+          "Self": false,
+          "Learned": false,
+          "Score": 0
+        },
+        "Last": {
+          "ID": "word:50:3",
+          "Answer": "おんがく",
+          "Method": "",
+          "Final": "",
+          "Checks": null,
+          "Tiles": null,
+          "Reveal": false,
+          "Result": "已纠正",
+          "Day": "2026-12-20",
+          "Due": "2026-12-21",
+          "Draft": "",
+          "Target": "word:50:3",
+          "Correction": "おんがく",
+          "Run": "",
+          "Aids": null,
+          "Formal": false,
+          "First": false,
+          "New": false,
+          "Correct": true,
+          "Quiz": false,
+          "Early": false,
+          "Self": false,
+          "Learned": false,
+          "Score": 0
+        },
+        "Changed": 6,
+        "Heard": false,
+        "Read": false
+      },
+      "word:7:3": {
+        "ID": "word:7:3",
+        "Title": "学校",
+        "Path": "/words/review?back=%2Fstudy%3Fview%3Dreview&form=3&word_id=7",
+        "Draft": "",
+        "Original": "",
+        "Due": "2026-12-21",
+        "Step": "done",
+        "Aid": "",
+        "First": {
+          "ID": "word:7:3",
+          "Answer": "やま",
+          "Method": "",
+          "Final": "",
+          "Checks": null,
+          "Tiles": null,
+          "Reveal": false,
+          "Result": "错误",
+          "Day": "2026-12-19",
+          "Due": "2026-12-20",
+          "Draft": "",
+          "Target": "word:7:3",
+          "Correction": "がっこう",
+          "Run": "",
+          "Aids": null,
+          "Formal": true,
+          "First": true,
+          "New": false,
+          "Correct": false,
+          "Quiz": false,
+          "Early": false,
+          "Self": false,
+          "Learned": false,
+          "Score": 0
+        },
+        "Last": {
+          "ID": "word:7:3",
+          "Answer": "がっこう",
+          "Method": "",
+          "Final": "",
+          "Checks": null,
+          "Tiles": null,
+          "Reveal": false,
+          "Result": "已纠正",
+          "Day": "2026-12-20",
+          "Due": "2026-12-21",
+          "Draft": "",
+          "Target": "word:7:3",
+          "Correction": "がっこう",
+          "Run": "",
+          "Aids": null,
+          "Formal": false,
+          "First": false,
+          "New": false,
+          "Correct": true,
+          "Quiz": false,
+          "Early": false,
+          "Self": false,
+          "Learned": false,
+          "Score": 0
+        },
+        "Changed": 4,
+        "Heard": false,
+        "Read": false
+      }
+    }
+  },
+  {
+    "name": "singlehint",
+    "passed": true,
+    "data": [
+      {
+        "ID": "grammar:1:1",
+        "Answer": "は",
+        "Method": "",
+        "Final": "",
+        "Checks": null,
+        "Tiles": null,
+        "Reveal": false,
+        "Result": "辅助",
+        "Day": "2026-12-19",
+        "Due": "2026-12-20",
+        "Draft": "",
+        "Target": "grammar:1:1",
+        "Correction": "は",
+        "Run": "",
+        "Aids": [
+          "本题提示"
+        ],
+        "Formal": true,
+        "First": true,
+        "New": false,
+        "Correct": true,
+        "Quiz": false,
+        "Early": false,
+        "Self": false,
+        "Learned": false,
+        "Score": 0
+      },
+      {
+        "ID": "grammar:1:2",
+        "Answer": "です",
+        "Method": "",
+        "Final": "",
+        "Checks": null,
+        "Tiles": null,
+        "Reveal": false,
+        "Result": "独立",
+        "Day": "2026-12-19",
+        "Due": "2026-12-22",
+        "Draft": "",
+        "Target": "grammar:1:2",
+        "Correction": "です",
+        "Run": "",
+        "Aids": null,
+        "Formal": true,
+        "First": true,
+        "New": false,
+        "Correct": true,
+        "Quiz": false,
+        "Early": false,
+        "Self": false,
+        "Learned": false,
+        "Score": 0
+      }
+    ]
+  },
+  {
+    "name": "midnight",
+    "passed": true,
+    "data": {
+      "day": "2026-12-20",
+      "history": [
+        {
+          "ID": "word:4:3",
+          "Answer": "にほんご",
+          "Method": "",
+          "Final": "",
+          "Checks": null,
+          "Tiles": null,
+          "Reveal": false,
+          "Result": "独立",
+          "Day": "2026-12-19",
+          "Due": "2026-12-22",
+          "Draft": "",
+          "Target": "word:4:3",
+          "Correction": "にほんご",
+          "Run": "",
+          "Aids": null,
+          "Formal": true,
+          "First": true,
+          "New": false,
+          "Correct": true,
+          "Quiz": false,
+          "Early": false,
+          "Self": false,
+          "Learned": false,
+          "Score": 0
+        }
+      ],
+      "requests": 2,
+      "unique": 1
+    }
+  },
+  {
+    "name": "history",
+    "passed": true,
+    "data": [
+      {
+        "topic": "weekend",
+        "original": "日曜日に公園に行きました。友達に会いました。",
+        "first": {
+          "ID": "writing:weekend:essay",
+          "Answer": "日曜日に公園に行きました。友達に会いました。楽しかったです。",
+          "Method": "",
+          "Final": "",
+          "Checks": null,
+          "Tiles": null,
+          "Reveal": false,
+          "Result": "待核验",
+          "Day": "2026-12-19",
+          "Due": "2026-12-20",
+          "Draft": "日曜日に公園に行きました。友達に会いました。",
+          "Target": "writing:weekend:essay",
+          "Correction": "",
+          "Run": "",
+          "Aids": null,
+          "Formal": false,
+          "First": true,
+          "New": false,
+          "Correct": false,
+          "Quiz": false,
+          "Early": false,
+          "Self": true,
+          "Learned": false,
+          "Score": 0
+        },
+        "aid": ""
+      },
+      {
+        "topic": "favorite-place",
+        "original": "図書館は静かです。そこで本を読むのが好きです。",
+        "first": {
+          "ID": "writing:favorite-place:essay",
+          "Answer": "図書館は静かです。そこで本を読むのが好きです。",
+          "Method": "",
+          "Final": "",
+          "Checks": null,
+          "Tiles": null,
+          "Reveal": false,
+          "Result": "待核验",
+          "Day": "2026-12-19",
+          "Due": "2026-12-20",
+          "Draft": "図書館は静かです。そこで本を読むのが好きです。",
+          "Target": "writing:favorite-place:essay",
+          "Correction": "",
+          "Run": "",
+          "Aids": null,
+          "Formal": false,
+          "First": true,
+          "New": false,
+          "Correct": false,
+          "Quiz": false,
+          "Early": false,
+          "Self": true,
+          "Learned": false,
+          "Score": 0
+        },
+        "aid": "写前提示"
+      }
+    ]
+  },
+  {
+    "name": "filters",
+    "passed": true,
+    "data": {
+      "id": 1
+    }
+  },
+  {
+    "name": "links",
+    "passed": true,
+    "data": [
+      {
+        "url": "/lesson/2#sentence-0",
+        "target": "/lesson/2#sentence-0",
+        "name": "第 1 句 · 摘录"
+      },
+      {
+        "url": "/study?view=deep&id=01",
+        "target": "/study?view=deep&id=01",
+        "name": "第 2 句"
+      },
+      {
+        "url": "/study?view=source&id=r01",
+        "target": "/study?view=source&id=r01",
+        "name": "七分進んだ時計"
+      },
+      {
+        "url": "/translation/practice/grammar/1?mode=free",
+        "target": "/translation/practice/grammar/1?mode=free",
+        "name": "介绍自己"
+      },
+      {
+        "url": "/translation/practice?mode=free&sentence_id=2",
+        "target": "/translation/practice?mode=free&sentence_id=2",
+        "name": "この図書館では食事ができません。"
+      },
+      {
+        "url": "/study?view=item&id=unknown",
+        "target": "/study?view=item&id=unknown",
+        "name": "材料不存在"
+      },
+      {
+        "url": "/unknown?q=home",
+        "target": "/unknown?q=home",
+        "name": "未找到此页面"
+      }
+    ]
+  },
+  {
+    "name": "restore",
+    "passed": true,
+    "data": {
+      "seconds": 0.255718
+    }
+  },
+  {
+    "name": "adminrights",
+    "passed": true,
+    "data": {
+      "learnerStatus": 401,
+      "words": 60,
+      "pages": [
+        1,
+        2,
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "name": "createplan",
+    "passed": true,
+    "data": {
+      "title": "N5 日常学习",
+      "slots": 1
+    }
+  },
+  {
+    "name": "wordscope",
+    "passed": true,
+    "data": [
+      false,
+      false
+    ]
+  },
+  {
+    "name": "interface",
+    "passed": true,
+    "data": {
+      "theme": 2,
+      "goal": 4,
+      "usual": 8,
+      "minutes": 15
+    }
+  },
+  {
+    "name": "mic",
+    "passed": true,
+    "data": {
+      "requests": 2,
+      "mode": "synthetic browser input, isolated HTTP 503",
+      "automatic": 0
+    }
+  },
+  {
+    "name": "totals",
+    "passed": true,
+    "data": [
+      {
+        "ID": "speaking:1:voice",
+        "Answer": "自评 2 / 5",
+        "Method": "",
+        "Final": "",
+        "Checks": null,
+        "Tiles": null,
+        "Reveal": false,
+        "Result": "自评",
+        "Day": "2026-12-19",
+        "Due": "2026-12-20",
+        "Draft": "跟读后脱稿",
+        "Target": "speaking:1:voice",
+        "Correction": "",
+        "Run": "",
+        "Aids": null,
+        "Formal": false,
+        "First": true,
+        "New": false,
+        "Correct": false,
+        "Quiz": false,
+        "Early": false,
+        "Self": true,
+        "Learned": false,
+        "Score": 0
+      },
+      {
+        "ID": "word:7:3",
+        "Answer": "がっこう",
+        "Method": "",
+        "Final": "",
+        "Checks": null,
+        "Tiles": null,
+        "Reveal": false,
+        "Result": "已纠正",
+        "Day": "2026-12-19",
+        "Due": "2026-12-20",
+        "Draft": "",
+        "Target": "word:7:3",
+        "Correction": "がっこう",
+        "Run": "",
+        "Aids": null,
+        "Formal": false,
+        "First": false,
+        "New": false,
+        "Correct": true,
+        "Quiz": false,
+        "Early": false,
+        "Self": false,
+        "Learned": false,
+        "Score": 0
+      },
+      {
+        "ID": "word:7:3",
+        "Answer": "やま",
+        "Method": "",
+        "Final": "",
+        "Checks": null,
+        "Tiles": null,
+        "Reveal": false,
+        "Result": "错误",
+        "Day": "2026-12-19",
+        "Due": "2026-12-20",
+        "Draft": "",
+        "Target": "word:7:3",
+        "Correction": "がっこう",
+        "Run": "",
+        "Aids": null,
+        "Formal": true,
+        "First": true,
+        "New": false,
+        "Correct": false,
+        "Quiz": false,
+        "Early": false,
+        "Self": false,
+        "Learned": false,
+        "Score": 0
+      },
+      {
+        "ID": "word:2:5",
+        "Answer": "山",
+        "Method": "",
+        "Final": "",
+        "Checks": null,
+        "Tiles": null,
+        "Reveal": false,
+        "Result": "辅助",
+        "Day": "2026-12-19",
+        "Due": "2026-12-20",
+        "Draft": "",
+        "Target": "word:2:5",
+        "Correction": "山",
+        "Run": "",
+        "Aids": [
+          "已看词卡"
+        ],
+        "Formal": true,
+        "First": true,
+        "New": false,
+        "Correct": true,
+        "Quiz": false,
+        "Early": false,
+        "Self": false,
+        "Learned": false,
+        "Score": 0
+      },
+      {
+        "ID": "word:1:3",
+        "Answer": "みず",
+        "Method": "",
+        "Final": "",
+        "Checks": null,
+        "Tiles": null,
+        "Reveal": false,
+        "Result": "独立",
+        "Day": "2026-12-19",
+        "Due": "2026-12-22",
+        "Draft": "",
+        "Target": "word:1:3",
+        "Correction": "みず",
+        "Run": "",
+        "Aids": null,
+        "Formal": true,
+        "First": true,
+        "New": false,
+        "Correct": true,
+        "Quiz": false,
+        "Early": false,
+        "Self": false,
+        "Learned": false,
+        "Score": 0
+      }
+    ]
+  },
+  {
+    "name": "weekly",
+    "passed": true,
+    "data": {
+      "official": "https://www.jlpt.jp/e/samples/sampleindex.html",
+      "opened": false
+    }
+  },
+  {
+    "name": "equivalence",
+    "passed": true,
+    "data": [
+      {
+        "id": 3,
+        "direction": "jp2cn",
+        "first": "她讲话声音很响。",
+        "final": "她很大声地说话。",
+        "recordId": 1,
+        "assessment": {
+          "result": "equivalent"
+        },
+        "revision": "她讲话很大声。"
+      },
+      {
+        "id": 4,
+        "direction": "cn2jp",
+        "first": "今日は行かない。",
+        "final": "今日は行きます。",
+        "recordId": 3,
+        "assessment": {
+          "result": "meaning_changed",
+          "issue": "polarity"
+        },
+        "revision": "今日は行きません。"
+      }
+    ]
+  },
+  {
+    "name": "archives",
+    "passed": true,
+    "data": [
+      {
+        "word": 1,
+        "point": 1,
+        "q": 2,
+        "note": 2,
+        "speaking": 1,
+        "sentence": 5
+      },
+      {
+        "word": 2,
+        "point": 2,
+        "q": 4,
+        "note": 3,
+        "speaking": 2,
+        "sentence": 6
+      }
+    ]
+  },
+  {
+    "name": "routeMix",
+    "passed": true,
+    "data": {
+      "first": "invite",
+      "finished": {
+        "module2": true
+      }
+    }
+  },
+  {
+    "name": "nested",
+    "passed": true,
+    "data": {
+      "source": "7",
+      "at": "7"
+    }
+  },
+  {
+    "name": "slow6",
+    "passed": true,
+    "data": {
+      "i": 6,
+      "answer": {
+        "ID": "listening:6:1",
+        "Answer": "一つ百円でした。",
+        "Method": "",
+        "Final": "",
+        "Checks": null,
+        "Tiles": null,
+        "Reveal": false,
+        "Result": "辅助",
+        "Day": "2026-12-19",
+        "Due": "2026-12-20",
+        "Draft": "",
+        "Target": "listening:6:1",
+        "Correction": "一つ百円でした。",
+        "Run": "",
+        "Aids": [
+          "慢听"
+        ],
+        "Formal": true,
+        "First": true,
+        "New": false,
+        "Correct": true,
+        "Quiz": false,
+        "Early": false,
+        "Self": false,
+        "Learned": false,
+        "Score": 0
+      }
+    }
+  },
+  {
+    "name": "slow7",
+    "passed": true,
+    "data": {
+      "i": 7,
+      "answer": {
+        "ID": "listening:7:1",
+        "Answer": "水曜日は休みです。",
+        "Method": "",
+        "Final": "",
+        "Checks": null,
+        "Tiles": null,
+        "Reveal": false,
+        "Result": "辅助",
+        "Day": "2026-12-19",
+        "Due": "2026-12-20",
+        "Draft": "",
+        "Target": "listening:7:1",
+        "Correction": "水曜日は休みです。",
+        "Run": "",
+        "Aids": [
+          "慢听"
+        ],
+        "Formal": true,
+        "First": true,
+        "New": false,
+        "Correct": true,
+        "Quiz": false,
+        "Early": false,
+        "Self": false,
+        "Learned": false,
+        "Score": 0
+      }
+    }
+  },
+  {
+    "name": "lookup",
+    "passed": true,
+    "data": {
+      "original": "/lesson/2#sentence-1",
+      "exposed": [
+        "grammar:2:3",
+        "grammar:2:4"
+      ]
+    }
+  },
+  {
+    "name": "swap",
+    "passed": true,
+    "data": [
+      {
+        "id": 1,
+        "read": {
+          "ID": "word:1:3",
+          "Answer": "やま",
+          "Method": "",
+          "Final": "",
+          "Checks": null,
+          "Tiles": null,
+          "Reveal": false,
+          "Result": "错误",
+          "Day": "2026-12-19",
+          "Due": "2026-12-20",
+          "Draft": "",
+          "Target": "word:1:3",
+          "Correction": "みず",
+          "Run": "",
+          "Aids": null,
+          "Formal": true,
+          "First": true,
+          "New": false,
+          "Correct": false,
+          "Quiz": false,
+          "Early": false,
+          "Self": false,
+          "Learned": false,
+          "Score": 0
+        },
+        "dictation": {
+          "ID": "word:1:5",
+          "Answer": "水",
+          "Method": "",
+          "Final": "",
+          "Checks": null,
+          "Tiles": null,
+          "Reveal": false,
+          "Result": "辅助",
+          "Day": "2026-12-19",
+          "Due": "2026-12-20",
+          "Draft": "",
+          "Target": "word:1:5",
+          "Correction": "水",
+          "Run": "",
+          "Aids": [
+            "已见词形"
+          ],
+          "Formal": true,
+          "First": true,
+          "New": false,
+          "Correct": true,
+          "Quiz": false,
+          "Early": false,
+          "Self": false,
+          "Learned": false,
+          "Score": 0
+        }
+      },
+      {
+        "id": 2,
+        "read": {
+          "ID": "word:2:3",
+          "Answer": "みず",
+          "Method": "",
+          "Final": "",
+          "Checks": null,
+          "Tiles": null,
+          "Reveal": false,
+          "Result": "错误",
+          "Day": "2026-12-19",
+          "Due": "2026-12-20",
+          "Draft": "",
+          "Target": "word:2:3",
+          "Correction": "やま",
+          "Run": "",
+          "Aids": null,
+          "Formal": true,
+          "First": true,
+          "New": false,
+          "Correct": false,
+          "Quiz": false,
+          "Early": false,
+          "Self": false,
+          "Learned": false,
+          "Score": 0
+        },
+        "dictation": {
+          "ID": "word:2:5",
+          "Answer": "山",
+          "Method": "",
+          "Final": "",
+          "Checks": null,
+          "Tiles": null,
+          "Reveal": false,
+          "Result": "辅助",
+          "Day": "2026-12-19",
+          "Due": "2026-12-20",
+          "Draft": "",
+          "Target": "word:2:5",
+          "Correction": "山",
+          "Run": "",
+          "Aids": [
+            "已见词形"
+          ],
+          "Formal": true,
+          "First": true,
+          "New": false,
+          "Correct": true,
+          "Quiz": false,
+          "Early": false,
+          "Self": false,
+          "Learned": false,
+          "Score": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "offline",
+    "passed": true,
+    "data": {
+      "ID": "word:1:3",
+      "Answer": "みず",
+      "Method": "",
+      "Final": "",
+      "Checks": null,
+      "Tiles": null,
+      "Reveal": false,
+      "Result": "独立",
+      "Day": "2026-12-19",
+      "Due": "2026-12-22",
+      "Draft": "",
+      "Target": "word:1:3",
+      "Correction": "みず",
+      "Run": "",
+      "Aids": null,
+      "Formal": true,
+      "First": true,
+      "New": false,
+      "Correct": true,
+      "Quiz": false,
+      "Early": false,
+      "Self": false,
+      "Learned": false,
+      "Score": 0
+    }
+  },
+  {
+    "name": "forms",
+    "passed": true,
+    "data": {
+      "key": "question:4:input",
+      "first": "错误",
+      "retry": "已纠正",
+      "reopened": "请用「〜ことができる」造句：我会说日语",
+      "registeredReturn": "#sentence-1"
+    }
+  },
+  {
+    "name": "connection",
+    "passed": true,
+    "data": {
+      "retained": true,
+      "credentials": false,
+      "requests": 1,
+      "volume": "1"
+    }
+  },
+  {
+    "name": "newnote",
+    "passed": true,
+    "data": {
+      "url": "/notes/4",
+      "source": "/lesson/2#sentence-1"
+    }
+  }
+]

@@ -67,8 +67,8 @@
 .quote {
   margin-block: var(--space-3) var(--space-5);
   padding: var(--space-2) var(--space-3);
-  border-inline-start: 3px solid #ad752c;
-  background: #fff3d1;
+  border-inline-start: 3px solid var(--color-warning);
+  background: var(--color-warning-light);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -193,5 +193,5 @@
 }
 
 .list .matching {
-  border-color: #ad752c;
+  border-color: var(--color-warning);
 }

@@ -23,6 +23,7 @@ const items = {
   studyPlan: { to: '/study-plan', labelKey: 'nav.studyPlan', icon: '📅' },
 } satisfies Record<string, NavigationItem>
 
+const studio = import.meta.env.VITE_STUDY_V2 === 'off' ? [] : [{ to: '/study', labelKey: 'nav.studio', icon: '🎧' }]
 const learningItems = [items.words, items.grammar, items.lesson]
 
 export type DesktopGroupID = 'learn' | 'practice' | 'organize'
@@ -36,7 +37,7 @@ interface NavigationGroup {
 export const DESKTOP_PRIMARY_ITEMS: NavigationItem[] = [items.home, items.search]
 
 export const DESKTOP_NAV_GROUPS: NavigationGroup[] = [
-  { id: 'learn', labelKey: 'nav.groups.learn', items: learningItems },
+  { id: 'learn', labelKey: 'nav.groups.learn', items: [...learningItems,...studio] },
   { id: 'practice', labelKey: 'nav.groups.practice', items: [items.listening, items.speaking, items.writing, items.translation] },
   { id: 'organize', labelKey: 'nav.groups.organize', items: [items.notes, items.favorites, items.mistakes, items.studyPlan] },
 ]
@@ -57,6 +58,7 @@ export const ACCOUNT_NAV_ITEMS: NavigationItem[] = [
 export const MOBILE_PRIMARY_ITEMS: NavigationItem[] = [...DESKTOP_PRIMARY_ITEMS, ...learningItems]
 
 export const MOBILE_MORE_ITEMS: NavigationItem[] = [
+  ...studio,
   items.listening,
   items.speaking,
   items.writing,

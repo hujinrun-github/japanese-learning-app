@@ -22,9 +22,6 @@ const MODULE_LABELS: Record<string, string> = {
   word: 'Words', grammar: 'Grammar', speaking: 'Speaking', writing: 'Writing',
 }
 
-const MODULE_ICONS: Record<string, string> = {
-  word: '📝', grammar: '📐', speaking: '🎙', writing: '✍️',
-}
 
 const LVL_CSS: Record<string, string> = { N5: 'adm-lvlN5', N4: 'adm-lvlN4', N3: 'adm-lvlN3', N2: 'adm-lvlN2', N1: 'adm-lvlN1' }
 
@@ -172,7 +169,7 @@ export default function UsersPage() {
                           ))}
                         </span>
                       </td>
-                      <td>🔥 {u.streak_days}</td>
+                      <td>{u.streak_days}</td>
                       <td className="adm-dateCell">{typeof u.created_at === 'string' ? u.created_at.slice(0, 10) : String(u.created_at)}</td>
                       <td>
                         <div className="adm-actions">
@@ -200,11 +197,11 @@ export default function UsersPage() {
                         <td colSpan={7}>
                           {statsLoading ? <p className="adm-loading">Loading stats...</p> : stats ? (
                             <div>
-                              <div className="adm-streakBadge">🔥 Streak: {stats.streak_days} days</div>
+                              <div className="adm-streakBadge">Streak: {stats.streak_days} days</div>
                               <div className="adm-statsGrid">
                                 {Object.entries(stats.modules).map(([mod, stat]) => (
                                   <div key={mod} className="adm-statCard">
-                                    <h4>{MODULE_ICONS[mod] || ''} {MODULE_LABELS[mod] || mod}</h4>
+                                    <h4>{MODULE_LABELS[mod] || mod}</h4>
                                     <div className="adm-statRow"><span>Due</span><span>{stat.due_count}</span></div>
                                     <div className="adm-statRow"><span>Mastered</span><span>{stat.mastered_count}</span></div>
                                     <div className="adm-statRow"><span>Total</span><span>{stat.total_count}</span></div>

@@ -1,9 +1,10 @@
+import { WordAbility, useRecommendation, enabled } from '../study/entry'
 import { StudySupplement, useStudySupplement } from '@/components/studycontent/StudySupplement'
 import { FavoriteButton } from '@/pages/favorites/FavoriteButton'
 import { DailyPracticeProgress } from '@/components/ui/DailyPracticeProgress'
 import { useDailyPracticeProgress } from '@/hooks/useDailyPracticeProgress'
 import { useTodayStudyPlan } from '@/components/studyplan/useTodayStudyPlan'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from '@/api/client'
@@ -92,7 +93,7 @@ export function WordRatingActions({ onRate, disabled }: {
 
 export function WordReviewPage() {
   const { t } = useTranslation()
-  const { progress, refreshProgress: refreshStats } = useDailyPracticeProgress('word')
+  const { progress, due, refreshProgress: refreshStats } = useDailyPracticeProgress('word')
   const reviewPlan = useTodayStudyPlan()
   const [searchParams, setSearchParams] = useSearchParams()
   const mode: ReviewMode = searchParams.get('mode') === 'dictation' ? 'dictation' : 'recognition'
@@ -105,6 +106,14 @@ export function WordReviewPage() {
   const [flipped, setFlipped] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const recommendation = useRecommendation(enabled)
+  const ratingKey = useRef('')
+  async function rate(id: number, rating: string) {
+    ratingKey.current ||= crypto.randomUUID()
+    await apiFetch('POST', `/api/v1/words/${id}/rate`, { rating, request_id: ratingKey.current })
+    ratingKey.current = ''
+    setError('')
+  }
   const [submitting, setSubmitting] = useState(false)
   const [readingInput, setReadingInput] = useState('')
   const [inputWrong, setInputWrong] = useState(false)
@@ -112,12 +121,27 @@ export function WordReviewPage() {
   const [dictationReadingInput, setDictationReadingInput] = useState('')
   const [dictationResult, setDictationResult] = useState<DictationAnswerResult | null>(null)
   const submitLock = useRef(false)
+  const firstInput = useRef(true)
+  const focusAnswer = useCallback((input: HTMLInputElement | null) => {
+    if (!input) return
+    const initial = firstInput.current
+    firstInput.current = false
+    // Let touch users open the keyboard themselves. Later cards keep normal focus scrolling.
+    if (initial && window.matchMedia('(pointer: coarse)').matches) return
+    input.focus({ preventScroll: initial })
+  }, [])
   const level = targetWord !== null ? queue[0]?.word.jlpt_level ?? requestedLevel : requestedLevel
   const allLevels = targetWord === null && queueScope === 'review' && searchParams.get('level') === 'all'
   const queueLevel = targetWord === null ? allLevels ? 'all' : level : null
   const planned = queueScope === 'review' && targetWord === null
     ? findPracticeTask(reviewPlan.plan, 'word_review', queueLevel, searchParams)
     : undefined
+  const requestedLimit = Number(searchParams.get('limit'))
+  // Only the first round is sized to the remaining goal. Extra practice
+  // should use the server's normal batch size even after resuming one card.
+  const limit = round === 0 && queueScope === 'review' && Number.isInteger(requestedLimit) && requestedLimit > 0 && requestedLimit <= 200
+    ? `&limit=${requestedLimit}` : ''
+  const dueTotal = planned && planned.progress.level === queueLevel ? planned.progress.due_remaining : allLevels ? due : undefined
   const plannedLevel = planned?.progress.level
   const inPlannedScope = plannedLevel === queueLevel
   const plannedRemaining = planned ? Math.max(0, planned.progress.target - planned.progress.completed) : 0
@@ -148,10 +172,14 @@ export function WordReviewPage() {
   }, [mode, flipped, currentIndex, card])
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [])
+
+  useEffect(() => {
     const controller = new AbortController()
     void loadQueue(queueLevel, targetWord, controller.signal)
     return () => controller.abort()
-  }, [queueLevel, targetWord, queueScope, round])
+  }, [queueLevel, targetWord, queueScope, round, limit])
 
   useEffect(() => {
     resetCardState()
@@ -167,6 +195,7 @@ export function WordReviewPage() {
   }
 
   function resetCardState() {
+    ratingKey.current = ''
     setFlipped(false)
     setReadingInput('')
     setInputWrong(false)
@@ -190,6 +219,7 @@ export function WordReviewPage() {
     if (submitting || submitLock.current) return
     const nextParams = new URLSearchParams(searchParams)
     nextParams.delete('word_id')
+    nextParams.delete('limit')
     nextParams.set('level', lv)
     setSearchParams(nextParams)
   }
@@ -198,6 +228,7 @@ export function WordReviewPage() {
     if (submitting || submitLock.current) return
     const nextParams = new URLSearchParams(searchParams)
     nextParams.delete('word_id')
+    nextParams.delete('limit')
     nextParams.set('queue', nextScope)
     if (nextScope === 'new' && allLevels) nextParams.set('level', level)
     setSearchParams(nextParams)
@@ -218,7 +249,7 @@ export function WordReviewPage() {
         if (!word || word.id !== id) throw new Error(t('word.queue.invalidTarget'))
         setQueue([{ word, is_new: false }])
       } else {
-        const cards = await apiFetch<WordCard[]>('GET', `/api/v1/words/queue?level=${lv}&queue=${queueScope}`, undefined, signal)
+        const cards = await apiFetch<WordCard[]>('GET', `/api/v1/words/queue?level=${lv}&queue=${queueScope}${limit}`, undefined, signal)
         if (!signal.aborted) setQueue(cards ?? [])
       }
     } catch (err) {
@@ -255,7 +286,7 @@ export function WordReviewPage() {
 
     setSubmitting(true)
     try {
-      await apiFetch('POST', `/api/v1/words/${card.word.id}/rate`, { rating: 'hard' })
+      await rate(card.word.id, 'hard')
       refreshProgress()
     } catch (err) {
       console.warn('[word] failed to save hard rating', card.word.id, err)
@@ -291,7 +322,7 @@ export function WordReviewPage() {
 
     setSubmitting(true)
     try {
-      await apiFetch('POST', `/api/v1/words/${card.word.id}/rate`, { rating: 'hard' })
+      await rate(card.word.id, 'hard')
       refreshProgress()
     } catch (err) {
       console.warn('[word] failed to save hard dictation rating', card.word.id, err)
@@ -302,8 +333,22 @@ export function WordReviewPage() {
     }
   }
 
-  function handleNextAfterWrong() {
+  async function handleNextAfterWrong() {
     if (submitting || submitLock.current) return
+    if (error && card && ratingKey.current) {
+      submitLock.current = true
+      setSubmitting(true)
+      try {
+        await rate(card.word.id, 'hard')
+        refreshProgress()
+      } catch (err) {
+        setError(String(err))
+        return
+      } finally {
+        submitLock.current = false
+        setSubmitting(false)
+      }
+    }
     setError('')
     resetCardState()
     setCurrentIndex(index => index + 1)
@@ -314,7 +359,7 @@ export function WordReviewPage() {
     submitLock.current = true
     setSubmitting(true)
     try {
-      await apiFetch('POST', `/api/v1/words/${card.word.id}/rate`, { rating })
+      await rate(card.word.id, rating)
       refreshProgress()
       // Only advance after the review is persisted; otherwise the word would
       // look studied while still waiting in the queue.
@@ -366,6 +411,9 @@ export function WordReviewPage() {
         </div>
       )}
 
+      {!loading && !error && !done && dueTotal !== undefined && <p className={styles.progress}>
+        {t('home.reviewRound', { round: queue.length, due: dueTotal })}
+      </p>}
       <div className={styles.modeSwitch} role="group" aria-label={t('word.queue.scope.label')}>
         {(['review', 'new'] as const).map(scope => (
           <button
@@ -456,6 +504,7 @@ export function WordReviewPage() {
             <p className={styles.progress}>
               {t('word.queue.progress', { current: currentIndex + 1, total: queue.length })}
             </p>
+            {card && <WordAbility word={card.word.kanji_form} s={recommendation} />}
             {card && <FavoriteButton target={{ kind: 'word', key: String(card.word.id) }} />}
             {card && (
               <ErrataButton
@@ -519,7 +568,7 @@ export function WordReviewPage() {
                         placeholder={t('word.queue.inputPlaceholder')}
                         autoComplete="off"
                         disabled={submitting || inputWrong}
-                        autoFocus
+                        ref={focusAnswer}
                       />
                       <button
                         className={styles.checkBtn}
@@ -570,7 +619,7 @@ export function WordReviewPage() {
                           placeholder={t('word.queue.dictation.spellingPlaceholder')}
                           autoComplete="off"
                           disabled={submitting}
-                          autoFocus
+                          ref={focusAnswer}
                         />
                       </label>
                       {requiresKanji && (

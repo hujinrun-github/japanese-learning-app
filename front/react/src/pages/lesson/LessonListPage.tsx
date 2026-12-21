@@ -1,3 +1,6 @@
+import {useInterfaceText} from '@/i18n/interfaceText'
+import {withBack} from '../study/library'
+import {useLibrary} from '../study/Practice'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -18,8 +21,11 @@ type LoadResult =
   | { key: string; data?: never; failed: true }
 
 export function LessonListPage() {
+  const ui = useInterfaceText()
+
   const { t } = useTranslation()
   const { user } = useAuth()
+  const library=useLibrary()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = getCatalogFilters(searchParams)
   const { level, status, q, page } = filters
@@ -79,6 +85,7 @@ export function LessonListPage() {
   return (
     <div className={styles.page}>
       <h1 className={styles.title}>{t('lesson.title')}</h1>
+      <Link to="/listening">{ui('听力库')}</Link>
 
       <div className={styles.catalogControls}>
         <div className={styles.catalogFacets}>
@@ -133,12 +140,12 @@ export function LessonListPage() {
               <Link
                 key={lesson.id}
                 className={styles.lessonItem}
-                to={`/lesson/${lesson.id}`}
+                to={withBack('/lesson/'+lesson.id,'/lesson'+(query?'?'+query:''))}
                 state={{ lessonListSearch: query }}
               >
                 <div className={styles.lessonLeft}>
                   <div className={styles.lessonTitle}>
-                    {lesson.completed && (
+                    {library?.state?.Practice?.['lesson:'+lesson.id+':0']?.Read&&<small>{ui('已读')}　</small>}{lesson.completed && (
                       <span className={styles.readMark} title={t('lesson.catalog.completed')} aria-label={t('lesson.catalog.completed')}>✓</span>
                     )}
                     <span lang="ja">{lesson.title}</span>

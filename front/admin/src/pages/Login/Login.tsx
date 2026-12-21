@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation,useNavigate } from 'react-router-dom'
 import styles from './Login.module.css'
 
 export default function LoginPage() {
@@ -8,6 +8,7 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
+  const {state}=useLocation()
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -26,7 +27,9 @@ export default function LoginPage() {
         return
       }
       sessionStorage.setItem('admin_token', password)
-      navigate('/words')
+      const from=state?.from
+      const dest=from && /^\/[a-z-]+$/.test(from.pathname) && from.pathname!=='/login'?from.pathname+(from.search||'')+(from.hash||''):'/words'
+      navigate(dest,{replace:true})
     } catch {
       setError('Cannot connect to admin server')
     } finally {
@@ -37,13 +40,13 @@ export default function LoginPage() {
   return (
     <div className={styles.wrapper}>
       <form className={styles.card} onSubmit={handleSubmit}>
-        <h1 className={styles.title}>Admin Login</h1>
+        <h1 className={styles.title}><span className="brand-mark">あ</span> Admin Login</h1>
         {error && <p className={styles.error}>{error}</p>}
         <div className={styles.tokenField}>
           <input
             className={styles.input}
             type={showToken ? 'text' : 'password'}
-            placeholder="Enter admin token"
+            aria-label="Admin token" autoComplete="current-password" placeholder="Enter admin token"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />

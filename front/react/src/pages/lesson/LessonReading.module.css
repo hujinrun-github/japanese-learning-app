@@ -1,8 +1,8 @@
 .reader {
-  --reading-paper: #fffdf8;
-  --reading-ink: #25211d;
-  --reading-muted: #5d554a;
-  --reading-border: #e5ddd0;
+  --reading-paper: var(--paper);
+  --reading-ink: var(--ink);
+  --reading-muted: var(--muted);
+  --reading-border: var(--rule);
   --reading-serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", "MS PMincho", serif;
 }
 
@@ -101,7 +101,7 @@
 .sokuon {
   border-radius: 0.15em;
   background-color: rgb(157 53 30 / 12%);
-  color: #90321e;
+  color: var(--red);
   font-weight: 700;
 }
 
@@ -169,12 +169,12 @@
 }
 
 .selected {
-  background: #efd59e;
+  background: var(--color-warning-light);
   border-radius: 2px;
 }
 
 .reader mark {
-  background: #f9dfa0;
+  background: var(--color-warning-light);
   color: inherit;
 }
 
@@ -184,7 +184,7 @@
 
 .reader p::selection,
 .reader p *::selection {
-  background: #efd59e;
+  background: var(--color-warning-light);
   color: var(--reading-ink);
 }
 

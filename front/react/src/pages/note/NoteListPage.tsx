@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from '@/api/client'
 import { Spinner } from '@/components/ui/Spinner'
@@ -27,11 +27,20 @@ const NOTE_EMPTY: PaginatedNotes = { items: [], total: 0, page: 1, size: PAGE_SI
 export function NoteListPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const review = searchParams.get('review') === 'due'
   const [typeFilter, setTypeFilter] = useState<NoteType | 'all'>('all')
   const [data, setData] = useState<PaginatedNotes>(NOTE_EMPTY)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!review) return
+    // Wait for the browser to finish scrolling the tapped home link into view.
+    const frame = window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    return () => window.cancelAnimationFrame(frame)
+  }, [review])
 
   useEffect(() => {
     let cancelled = false
@@ -42,7 +51,12 @@ export function NoteListPage() {
     params.set('page', String(page))
     params.set('size', String(PAGE_SIZE))
 
-    apiFetch<PaginatedNotes>('GET', `/api/v1/notes?${params.toString()}`)
+    const request = review
+      ? apiFetch<Note[]>('GET', '/api/v1/notes/review-queue').then(notes => ({
+        items: notes ?? [], total: notes?.length ?? 0, page: 1, size: notes?.length || 1,
+      }))
+      : apiFetch<PaginatedNotes>('GET', `/api/v1/notes?${params.toString()}`)
+    request
       .then((d) => {
         if (!cancelled) {
           setData(d && d.items ? d : NOTE_EMPTY)
@@ -51,19 +65,19 @@ export function NoteListPage() {
       .catch((err: Error) => { if (!cancelled) { setError(err.message); setData(NOTE_EMPTY) } })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [typeFilter, page])
+  }, [typeFilter, page, review])
 
   const items = data?.items ?? []
-  const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE))
-  const empty = !loading && items.length === 0
+  const totalPages = Math.max(1, Math.ceil(data.total / (data.size || PAGE_SIZE)))
+  const empty = !error && !loading && items.length === 0
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>{t('notes.title')}</h1>
+      <h1 className={styles.title}>{t(review ? 'home.reviewQueue.note' : 'notes.title')}</h1>
 
       {/* Type filter tabs */}
       <div className={styles.tabs}>
-        {TYPE_FILTERS.map((f) => (
+        {review ? <Link to="/notes" className={styles.tab}>{t('notes.title')}</Link> : TYPE_FILTERS.map((f) => (
           <button
             key={f.key}
             className={`${styles.tab} ${typeFilter === f.key ? styles.tabActive : ''}`}
@@ -78,7 +92,7 @@ export function NoteListPage() {
       {loading ? (
         <div className={styles.spinnerWrap}><Spinner size="md" /></div>
       ) : empty ? (
-        <EmptyState icon="🗒️" title={t('notes.empty')} />
+        <EmptyState title={t(review ? 'home.reviewQueue.noNotes' : 'notes.empty')} />
       ) : (
         <>
           <div className={styles.list}>

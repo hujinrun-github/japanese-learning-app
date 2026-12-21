@@ -70,7 +70,7 @@ export function DictionaryButton({ text, selected, compact, onOpen }: {
         openSearch?.({ keyword, source: keyword || text })
         onOpen?.()
       }}>
-      <span aria-hidden="true">🔍</span>{!compact && ` ${label}`}
+      {label}
     </button>
   )
 }

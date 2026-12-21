@@ -85,7 +85,7 @@
 .navigation .finish {
   border-color: var(--color-brand);
   background: var(--color-brand);
-  color: white;
+  color: var(--contrast);
 }
 
 .submit:disabled,

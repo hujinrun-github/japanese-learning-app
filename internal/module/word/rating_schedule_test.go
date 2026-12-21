@@ -60,3 +60,18 @@ func TestWordSelfAssessmentSchedule(t *testing.T) {
 		})
 	}
 }
+
+func TestRateRetry(t *testing.T) {
+	store := newFakeWordStore()
+	store.seedWord(word.Word{ID: 1, JLPTLevel: word.LevelN5})
+	svc := word.NewWordService(store)
+	for i := 0; i < 2; i++ {
+		if err := svc.SubmitRatingOnce(1, 1, word.RatingNormal, "same-review"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rec, err := store.GetRecord(1, 1)
+	if err != nil || len(rec.ReviewHistory) != 1 {
+		t.Fatalf("rating repeated %+v %v", rec, err)
+	}
+}

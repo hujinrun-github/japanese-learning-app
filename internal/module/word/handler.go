@@ -185,14 +185,15 @@ func (h *WordHandler) handleSubmitRating(w http.ResponseWriter, r *http.Request)
 	}
 
 	var req struct {
-		Rating sm2.Rating `json:"rating"`
+		Rating    sm2.Rating `json:"rating"`
+		RequestID string     `json:"request_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		httputil.WriteError(w, http.StatusBadRequest, "ERR_BAD_REQUEST", "invalid request body", "")
 		return
 	}
 
-	if err := h.svc.SubmitRating(userID, wordID, req.Rating); err != nil {
+	if err := h.svc.SubmitRatingOnce(userID, wordID, req.Rating, req.RequestID); err != nil {
 		slog.Error("handleSubmitRating failed", "err", err, "user_id", userID, "word_id", wordID)
 		httputil.WriteError(w, http.StatusInternalServerError, "ERR_INTERNAL", "failed to save rating", "")
 		return

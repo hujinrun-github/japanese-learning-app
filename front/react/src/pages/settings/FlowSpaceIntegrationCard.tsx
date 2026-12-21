@@ -41,7 +41,7 @@ export function FlowSpaceIntegrationView({ status, loading, busy, error, notice,
   const text = (key: string, fallback: string) => t(`settings.flowspace.${key}`, { defaultValue: fallback })
   return (
     <section className={styles.card} aria-labelledby="flowspace-integration-heading" aria-busy={loading || busy}>
-      <h2 id="flowspace-integration-heading" className={styles.cardTitle}>🔗 {text('title', 'FlowSpace 任务联动')}</h2>
+      <h2 id="flowspace-integration-heading" className={styles.cardTitle}>{text('title', 'FlowSpace 任务联动')}</h2>
       <p className={styles.syncHint}>{text('description', '日语学习任务完成后，自动完成已关联的 FlowSpace 当天任务。请先在 FlowSpace 中生成配对码，连接后再关联学习任务。')}</p>
       {loading && <p role="status" className={styles.msg}>{text('loading', '正在读取连接状态…')}</p>}
       {status && !status.available && <p role="status" className={styles.msg}>{text('unavailable', 'FlowSpace 联动尚未启用，请联系管理员配置后刷新。')}</p>}

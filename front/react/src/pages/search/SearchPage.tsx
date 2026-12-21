@@ -1,6 +1,8 @@
 import { StudySyncStatus } from '@/components/studycontent/StudySupplement'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import {safeReturnTo} from '@/router/returnTo'
+import {useInterfaceText} from '@/i18n/interfaceText'
+import { Link,useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { SearchResults, searchFilters, type SearchFilter } from './SearchResults'
 import { validSearchKeyword } from './contextQuery'
@@ -9,6 +11,7 @@ import styles from './SearchPage.module.css'
 
 export default function SearchPage() {
   const { t } = useTranslation()
+  const ui=useInterfaceText()
   const [params, setParams] = useSearchParams()
   const query = (params.get('q') ?? '').trim()
   const type = params.get('type')
@@ -35,6 +38,8 @@ export default function SearchPage() {
   }
   function setSearch(nextQuery: string, nextFilter: SearchFilter) {
     const next = new URLSearchParams()
+    const source=params.get('back')
+    if(source)next.set('back',source)
     if (nextQuery) next.set('q', nextQuery)
     if (nextFilter !== 'all') next.set('type', nextFilter)
     if (next.toString() !== params.toString()) setParams(next)
@@ -61,6 +66,7 @@ export default function SearchPage() {
   return (
     <div className={styles.page}>
       <div className={styles.searchPanel}>
+        {params.get('back')&&<Link to={safeReturnTo(params.get('back'))}>{ui('回到原题')}</Link>}
         <h1>{t('search.title')}</h1>
         <StudySyncStatus />
         <SearchModeSwitch mode={mode} onChange={changeMode} />
@@ -69,7 +75,7 @@ export default function SearchPage() {
         )}
         <div hidden={mode !== 'dictionary'}>
           <form className={styles.form} role="search" onSubmit={submit}>
-            <span className={styles.searchIcon} aria-hidden="true">🔍</span>
+
             <input ref={inputRef} type="search" value={input} aria-label={t('search.placeholder')}
               placeholder={t('search.placeholder')} autoComplete="off" spellCheck={false}
               aria-invalid={submittedInvalid || !validQuery}

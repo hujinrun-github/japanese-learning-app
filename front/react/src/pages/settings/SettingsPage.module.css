@@ -13,13 +13,13 @@
 .tags { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .tag { padding: var(--space-2) var(--space-4); border: 1.5px solid var(--color-border); border-radius: var(--radius-full); font-size: var(--font-size-sm); font-weight: 600; cursor: pointer; background: var(--color-bg-surface); color: var(--color-text-secondary); transition: all var(--transition-fast); }
 .tag:hover { border-color: var(--color-brand); }
-.tagSelected { background: var(--color-n5); color: #fff; border-color: var(--color-n5); }
+.tagSelected { background: var(--color-n5); color: var(--contrast); border-color: var(--color-n5); }
 .tags .tag:nth-child(2).tagSelected { background: var(--color-n4); border-color: var(--color-n4); }
 .tags .tag:nth-child(3).tagSelected { background: var(--color-n3); border-color: var(--color-n3); color: #713f12; }
 .tags .tag:nth-child(4).tagSelected { background: var(--color-n2); border-color: var(--color-n2); }
 .tags .tag:nth-child(5).tagSelected { background: var(--color-n1); border-color: var(--color-n1); }
 
-.saveBtn { margin-top: var(--space-5); padding: var(--space-3) var(--space-6); background: var(--color-brand); color: #fff; border: none; border-radius: var(--radius-sm); font-size: var(--font-size-md); font-weight: 700; cursor: pointer; transition: all var(--transition-fast); }
+.saveBtn { margin-top: var(--space-5); padding: var(--space-3) var(--space-6); background: var(--color-brand); color: var(--contrast); border: none; border-radius: var(--radius-sm); font-size: var(--font-size-md); font-weight: 700; cursor: pointer; transition: all var(--transition-fast); }
 .saveBtn:hover { background: var(--color-brand-hover); box-shadow: 0 4px 12px rgba(79,70,229,0.3); }
 
 .slider { width: 100%; accent-color: var(--color-brand); }

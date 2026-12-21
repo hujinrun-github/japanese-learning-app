@@ -3,10 +3,10 @@ import { apiFetch } from '@/api/client'
 import type { DailyPracticeState } from '@/components/ui/DailyPracticeProgress'
 import type { DailyPlanModuleKey, JLPTLevel, ModuleStat, UserStats } from '@/types/api'
 
-type PracticeCounters = Pick<ModuleStat, 'daily_goal' | 'today_completed'> & { jlpt_levels?: JLPTLevel[] }
+type PracticeCounters = Pick<ModuleStat, 'daily_goal' | 'today_completed'> & { jlpt_levels?: JLPTLevel[]; due_count?: number }
 
 export function useDailyPracticeProgress(module: DailyPlanModuleKey, enabled = true) {
-  const [result, setResult] = useState<{ progress: DailyPracticeState; jlptLevels?: JLPTLevel[] }>({ progress: { status: 'loading' } })
+  const [result, setResult] = useState<{ progress: DailyPracticeState; jlptLevels?: JLPTLevel[]; due?: number }>({ progress: { status: 'loading' } })
   const [revision, setRevision] = useState(0)
 
   useEffect(() => {
@@ -21,6 +21,7 @@ export function useDailyPracticeProgress(module: DailyPlanModuleKey, enabled = t
         setResult(item ? {
           progress: { status: 'ready', completed: item.today_completed, goal: item.daily_goal, scope: item.jlpt_levels?.join(' / ') },
           jlptLevels: item.jlpt_levels,
+          due: item.due_count,
         } : { progress: { status: 'error' } })
       })
       .catch(() => {

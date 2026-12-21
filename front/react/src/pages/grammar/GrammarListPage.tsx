@@ -1,3 +1,6 @@
+import {useInterfaceText} from '@/i18n/interfaceText'
+import {ParticlePractice} from '../study/ParticlePractice'
+import {useLibrary} from '../study/Practice'
 import { DailyPracticeProgress } from '@/components/ui/DailyPracticeProgress'
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -25,10 +28,15 @@ const FILTERS: { key: FilterKey; labelKey: string }[] = [
   { key: 'unlearned', labelKey: 'grammar.list.filter.unlearned' },
 ]
 
+import {grammarIntent} from './intent'
 export function GrammarListPage({ fromTranslation = false }: { fromTranslation?: boolean }) {
+  const ui = useInterfaceText()
+
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
+  const study=useLibrary()
+  const context=searchParams.get('focus')
   const query = (searchParams.get('q') ?? '').trim()
   const isSearching = query !== ''
 
@@ -145,12 +153,14 @@ export function GrammarListPage({ fromTranslation = false }: { fromTranslation?:
   const hits = searchResult?.points ?? []
   const filtered = filter === 'all' ? points : points.filter(point => point.user_status === filter)
 
+  if(study&&!fromTranslation&&(context==='time'||context==='place'||context==='observe')) return <ParticlePractice key={context} topic={context}/>
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1 className={styles.title}>{isSearching ? '语法搜索' : t('grammar.list.title')}</h1>
+        <h1 className={styles.title}>{isSearching ? ui('语法搜索') : t('grammar.list.title')}</h1>
         <DailyPracticeProgress progress={progress} />
       </div>
+      {study&&!isSearching&&!fromTranslation&&level==='N5'&&<div className="coast-actions"><button onClick={()=>navigate('/grammar?focus=observe&back='+encodeURIComponent('/grammar?'+listSearch))}>{ui('先看语境 · に 和 で')}</button></div>}
 
       {isSearching ? (
         <>
@@ -160,13 +170,13 @@ export function GrammarListPage({ fromTranslation = false }: { fromTranslation?:
               value={searchInput}
               onChange={e => setSearchInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') submitSearch() }}
-              placeholder="搜索语法点…"
-              aria-label="搜索语法点"
+              placeholder={ui('搜索语法点…')}
+              aria-label={ui('搜索语法点')}
             />
-            <button className={styles.searchBtn} onClick={submitSearch}>搜索</button>
-            <button className={styles.clearBtn} onClick={() => clearSearch()}>清除</button>
+            <button className={styles.searchBtn} onClick={submitSearch}>{ui('搜索')}</button>
+            <button className={styles.clearBtn} onClick={() => clearSearch()}>{ui('清除')}</button>
           </div>
-          <p className={styles.searchHint}>来自翻译练习的语法标注「{query}」</p>
+          <p className={styles.searchHint}>{ui('来自翻译练习的语法标注「')}{query}」</p>
 
           {searchError && <p className={styles.error} role="alert">{searchError}</p>}
 
@@ -176,20 +186,20 @@ export function GrammarListPage({ fromTranslation = false }: { fromTranslation?:
             </div>
           ) : hits.length === 0 ? (
             <>
-              <EmptyState icon="📝" title="语法库中暂无相关语法点" description="可以换个关键词，或浏览全部语法。" />
-              <button className={styles.browseAllBtn} onClick={() => clearSearch('all')}>浏览全部语法 →</button>
+              <EmptyState title={ui('语法库中暂无相关语法点')} description={ui('可以换个关键词，或浏览全部语法。')} />
+              <button className={styles.browseAllBtn} onClick={() => clearSearch('all')}>{ui('浏览全部语法 →')}</button>
             </>
           ) : (
             <>
               <p className={styles.noExactHint}>
-                语法库中暂无「{query}」的完整条目，以下是可能相关的语法点：
+                {ui('语法库中暂无「')}{query}{ui('」的完整条目，以下是可能相关的语法点：')}
               </p>
               <div className={styles.list}>
                 {hits.map(p => (
                   <button key={p.id} className={styles.item} onClick={() => openPoint(p.id)}>
                     <div className={styles.itemLeft}>
-                      <div className={styles.itemName}>{p.name}</div>
-                      <div className={styles.itemMeaning}>{p.meaning}</div>
+                      <div className={styles.itemName}>{ui(grammarIntent(p))}</div>
+                      <div className={styles.itemMeaning}>{fromTranslation?p.meaning:ui('先看情境，再试着表达')}</div>
                     </div>
                     <div className={styles.itemRight}>
                       <Badge level={p.jlpt_level} size="sm" />
@@ -198,7 +208,7 @@ export function GrammarListPage({ fromTranslation = false }: { fromTranslation?:
                   </button>
                 ))}
               </div>
-              <button className={styles.browseAllBtn} onClick={() => clearSearch('all')}>浏览全部语法 →</button>
+              <button className={styles.browseAllBtn} onClick={() => clearSearch('all')}>{ui('浏览全部语法 →')}</button>
             </>
           )}
         </>
@@ -237,14 +247,14 @@ export function GrammarListPage({ fromTranslation = false }: { fromTranslation?:
               <Spinner size="lg" />
             </div>
           ) : filtered.length === 0 ? (
-            <EmptyState icon="📝" title={t('grammar.list.empty')} description="" />
+            <EmptyState title={t('grammar.list.empty')} description="" />
           ) : (
             <div className={styles.list}>
               {filtered.map((p) => (
                 <button key={p.id} className={styles.item} onClick={() => openPoint(p.id)}>
                   <div className={styles.itemLeft}>
-                    <div className={styles.itemName}>{p.name}</div>
-                    <div className={styles.itemMeaning}>{p.meaning}</div>
+                    <div className={styles.itemName}>{ui(grammarIntent(p))}</div>
+                    <div className={styles.itemMeaning}>{fromTranslation?p.meaning:ui('先看情境，再试着表达')}</div>
                   </div>
                   <div className={styles.itemRight}>
                     <StatusBadge status={p.user_status} />

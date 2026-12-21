@@ -1,4 +1,7 @@
-import { useEffect, type ReactNode } from 'react'
+import { CoastShell } from '@/pages/study/CoastShell'
+import {enabled} from '@/pages/study/entry'
+import { PracticeProvider } from '@/pages/study/Practice'
+import { useEffect, Fragment, type ReactNode } from 'react'
 import { TopNavBar } from './TopNavBar'
 import { BottomTabBar } from './BottomTabBar'
 import { ContextualSearchProvider } from '@/pages/search/ContextualSearch'
@@ -16,15 +19,18 @@ export function PageShell({ children, title }: PageShellProps) {
     document.title = title ? `${title} — 日本語学習` : '日本語学習'
   }, [title])
 
+  const Provider = enabled ? PracticeProvider : Fragment
   return (
     <FavoritesProvider>
+      <Provider>
       <ContextualSearchProvider dialog={ContextualSearchDialog}>
-        <div className={styles.shell}>
+        {enabled?<CoastShell>{children}</CoastShell>:<div className={styles.shell}>
           <TopNavBar />
           <main className={styles.main}>{children}</main>
           <BottomTabBar />
-        </div>
+        </div>}
       </ContextualSearchProvider>
+      </Provider>
     </FavoritesProvider>
   )
 }

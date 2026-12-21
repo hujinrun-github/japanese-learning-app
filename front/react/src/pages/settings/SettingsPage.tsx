@@ -1,3 +1,4 @@
+import {Appearance} from '../study/CoastShell'
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../contexts/AuthContext'
@@ -276,7 +277,7 @@ export default function SettingsPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>{t('settings.title')}</h1>
+      <h1 className={styles.title}>{t('settings.title')}</h1><Appearance/>
 
       <div className={styles.card}>
         <h2 className={styles.cardTitle}>{t('settings.account')}</h2>
@@ -393,7 +394,7 @@ export default function SettingsPage() {
       <FlowSpaceIntegrationCard />
 
       <div className={styles.card}>
-        <h2 className={styles.cardTitle}>🔗 {t('settings.notionSync')}</h2>
+        <h2 className={styles.cardTitle}>{t('settings.notionSync')}</h2>
         <div className={styles.field}>
           <label className={styles.label}>{t('settings.notionSyncTarget')}</label>
           <select className={styles.input} value={selectedSyncTargetID ?? ''} onChange={e => selectSyncTarget(e.target.value)}>

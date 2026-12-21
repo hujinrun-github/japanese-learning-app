@@ -38,6 +38,6 @@ describe('listening question feedback', () => {
     expect(html).toContain(attempt.results[0].explanation)
     expect(html.match(/disabled=""/g)).toHaveLength(2)
     expect(html).not.toMatch(/<fieldset[^>]*disabled/)
-    expect(html).toMatch(/<button type="button" class="[^"]*">🎧 回听第 2 句<\/button>/)
+    expect(html).toMatch(/<button type="button" class="[^"]*">回听第 2 句<\/button>/)
   })
 })

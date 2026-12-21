@@ -16,6 +16,7 @@ const (
 
 // ReviewEvent records a single review attempt.
 type ReviewEvent struct {
+	RequestID  string    `json:"request_id,omitempty"`
 	Rating     Rating    `json:"rating"`
 	ReviewedAt time.Time `json:"reviewed_at"`
 }

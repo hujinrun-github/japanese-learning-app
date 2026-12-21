@@ -189,7 +189,6 @@ export function AudioRegenButton({ text, audioUrl, module, wordId, onRegenerated
   const hasDB = !!audioUrl
   const hasRegen = !!regenResult && !hasDB // regenerated but DB not yet refreshed
   const audioClass = hasDB ? styles.hasAudio : hasRegen ? styles.regenOk : ''
-  const playIcon = hasDB ? '🔔' : '🔊'
   const playTitle = !text ? 'No text to speak'
     : playing ? 'Stop'
     : playError ? 'Playback failed'
@@ -205,14 +204,14 @@ export function AudioRegenButton({ text, audioUrl, module, wordId, onRegenerated
         disabled={!text}
         title={playTitle}
       >
-        {playError ? '⚠️' : playing ? '⏹' : playIcon}
+        {playError ? 'Retry' : playing ? 'Stop' : 'Play'}
       </button>
       <button
         className={styles.btn}
         onClick={openModal}
         title="Regenerate audio"
       >
-        🔄
+        Generate
       </button>
 
       <Modal open={modalOpen} title="Regenerate Audio" onClose={() => setModalOpen(false)}>
