@@ -67,6 +67,7 @@ export function TodayDesk({ s, send, go }: Props) {
           .filter((task) => !task.completed)
           .map((task) => ({
             link: practiceTaskLink(task, slot.id),
+            due: practiceTaskProgress(task)?.due_remaining,
             title: task.title,
             slot: slot.id,
             task: task.id,
@@ -80,6 +81,7 @@ export function TodayDesk({ s, send, go }: Props) {
               .filter((i) => i.completed < i.goal)
               .map((i) => ({
                 link: dailyItemPath(i),
+                due: i.key === 'word' ? i.due_count : undefined,
                 title: t('home.modules.' + i.key),
                 resume: i.status === 'in_progress',
               }))
@@ -91,8 +93,12 @@ export function TodayDesk({ s, send, go }: Props) {
         const task: Task = { ...b, count: 1, reason: t('coast.scheduled') + ' · ' + b.title }
         if (key === '/words/review') {
           const queue = u.searchParams.get('queue') === 'new' ? 'new' : 'review'
-          const entries = await get<WordCard[]>('words/queue?level=' + lv + '&queue=' + queue + '&limit=1')
-          if (!entries?.length) continue
+          if (queue === 'review' && b.due !== undefined) {
+            if (!b.due) continue
+          } else {
+            const entries = await get<WordCard[]>('words/queue?level=' + lv + '&queue=' + queue + '&limit=1&view=cards')
+            if (!entries?.length) continue
+          }
         } else if (key === '/lesson') {
           const pick = rankUnread(reading.unread, p.Minutes).find(
             (l) => !works.some((w) => w.Read && w.ID.startsWith('lesson:' + l.id + ':')),
@@ -153,7 +159,7 @@ export function TodayDesk({ s, send, go }: Props) {
         } else continue
         tasks.push(task)
       }
-      const fresh = await get<WordCard[]>('words/queue?level=' + level + '&queue=new&limit=1')
+      const fresh = await get<WordCard[]>('words/queue?level=' + level + '&queue=new&limit=1&view=cards')
       if (fresh?.length && !daily.completed)
         tasks.push({
           title: level + ' · ' + t('coast.learn'),

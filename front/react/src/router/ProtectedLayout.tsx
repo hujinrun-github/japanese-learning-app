@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { authPath } from './returnTo'
 import { useAuth } from '@/contexts/AuthContext'
@@ -22,8 +23,10 @@ export function ProtectedLayout() {
   }
 
   return (
-    <PageShell>
-      <Outlet />
+    <PageShell key={token}>
+      <Suspense fallback={<Spinner size="lg" />}>
+        <Outlet />
+      </Suspense>
     </PageShell>
   )
 }

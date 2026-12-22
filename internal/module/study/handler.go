@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"japanese-learning-app/internal/data/postgres"
 	"japanese-learning-app/internal/httputil"
 	"japanese-learning-app/internal/module/user"
 	"log/slog"
 	"net/http"
 	"slices"
+	"strconv"
 )
 
 type View struct {
@@ -120,6 +122,10 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback()
+	if r.URL.Query().Has("review") {
+		h.serveWordReview(w, r, tx, uid, fail)
+		return
+	}
 	s, c, err := h.load(r.Context(), tx, uid, false)
 	if err != nil {
 		fail(err)
@@ -133,7 +139,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 				summary[id] = Question{ID: id, Cost: q.Cost, Title: q.Title, Word: q.Word, F: q.F, Target: q.Target}
 			}
 		}
-		httputil.WriteJSON(w, 200, httputil.APIResponse{Data: map[string]any{"Current": s.Current, "Day": s.Day, "Due": s.Due, "Plan": v.Plan, "Prefs": s.Prefs, "Items": summary, "Page": s.Page, "Unsubmitted": s.Page != "" && s.Page != "summary" && !s.First[s.Page].First, "Drafts": s.Drafts}})
+		httputil.WriteLargeJSON(w, r, httputil.APIResponse{Data: map[string]any{"Current": s.Current, "Day": s.Day, "Due": s.Due, "Plan": v.Plan, "Prefs": s.Prefs, "Items": summary, "Page": s.Page, "Unsubmitted": s.Page != "" && s.Page != "summary" && !s.First[s.Page].First, "Drafts": s.Drafts}})
 		return
 	}
 	rows, err := tx.QueryContext(r.Context(), "SELECT result FROM study_attempts WHERE user_id=$1 AND day>=$2 ORDER BY id DESC", uid, shift(s.Day, -29))
@@ -162,5 +168,58 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 		fail(err)
 		return
 	}
-	httputil.WriteJSON(w, 200, httputil.APIResponse{Data: v})
+	httputil.WriteLargeJSON(w, r, httputil.APIResponse{Data: v})
+}
+
+// The client checks ReviewWordID against the queue before mounting an editor.
+// A pinned card may already have dropped out of the due queue.
+func (h *Handler) serveWordReview(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid int64, fail func(error)) {
+	params := r.URL.Query()
+	level := params.Get("review")
+	switch level {
+	case "all":
+		level = ""
+	case "N1", "N2", "N3", "N4", "N5":
+	default:
+		httputil.WriteError(w, 400, "ERR_INVALID_LEVEL", "invalid level", "")
+		return
+	}
+	var id int64
+	var err error
+	if params.Has("at") {
+		id, err = strconv.ParseInt(params.Get("at"), 10, 64)
+		if err != nil || id <= 0 {
+			httputil.WriteError(w, 400, "ERR_INVALID_WORD", "invalid word", "")
+			return
+		}
+	} else {
+		id, err = postgres.FirstDueWordID(r.Context(), tx, uid, level, h.now().In(h.loc))
+		if err != nil {
+			fail(err)
+			return
+		}
+	}
+	s, c, err := h.readState(r.Context(), tx, uid, false, &id)
+	if err != nil {
+		fail(err)
+		return
+	}
+	// Preserve the same exposure rules as the full view for the ability link.
+	items := map[string]Question{}
+	next := map[string]string{}
+	if len(s.Due) > 0 {
+		view := s.view(c)
+		for _, d := range s.Due {
+			q := view.Items[d.ID]
+			if q.Word != "" {
+				items[d.ID] = Question{ID: d.ID, Word: q.Word, F: q.F, Target: q.Target}
+				next[q.Target] = view.Plan.Next[q.Target]
+			}
+		}
+	}
+	httputil.WriteLargeJSON(w, r, httputil.APIResponse{Data: map[string]any{
+		"ReviewWordID": id, "Version": s.Version, "Revision": s.Revision, "Day": s.Day, "Prefs": s.Prefs,
+		"Practice": s.Practice, "Due": s.Due, "Items": items, "Plan": map[string]any{"Next": next},
+		"Seen": map[string]string{fmt.Sprintf("word:%d", id): s.Seen[fmt.Sprintf("word:%d", id)]},
+	}})
 }

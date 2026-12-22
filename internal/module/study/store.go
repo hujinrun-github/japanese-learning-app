@@ -28,9 +28,30 @@ type conflict string
 func (e conflict) Error() string { return string(e) }
 
 func (h *Handler) load(ctx context.Context, tx *sql.Tx, uid int64, lock bool) (State, Catalog, error) {
+	return h.readState(ctx, tx, uid, lock, nil)
+}
+
+// Project at most eight forms of the requested word in PostgreSQL. Keep the
+// revision in the same snapshot as the work, even during a concurrent answer.
+const reviewProfileSQL = `WITH profile AS MATERIALIZED (
+ SELECT revision,version,state - 'Practice' AS rest,state->'Practice' AS work
+ FROM study_profiles WHERE user_id=$1
+)
+SELECT revision,version, rest || jsonb_build_object('Practice', (
+ SELECT jsonb_object_agg(key,work->key) FROM (
+   SELECT 'word:' || $2::bigint || ':' || n AS key FROM generate_series(0,7) n
+ ) forms WHERE work ? key
+)) FROM profile`
+
+func (h *Handler) readState(ctx context.Context, tx *sql.Tx, uid int64, lock bool, reviewID *int64) (State, Catalog, error) {
 	s, c := initial(), h.catalog
 	var raw []byte
 	query := "SELECT revision,version,state FROM study_profiles WHERE user_id=$1"
+	args := []any{uid}
+	if reviewID != nil {
+		query = reviewProfileSQL
+		args = append(args, *reviewID)
+	}
 	if lock {
 		if _, err := tx.ExecContext(ctx, "INSERT INTO study_profiles(user_id,revision) VALUES($1,$2) ON CONFLICT DO NOTHING", uid, revision); err != nil {
 			return s, c, fmt.Errorf("create profile: %w", err)
@@ -39,7 +60,7 @@ func (h *Handler) load(ctx context.Context, tx *sql.Tx, uid int64, lock bool) (S
 	}
 	var storedRevision string
 	var storedVersion int
-	err := tx.QueryRowContext(ctx, query, uid).Scan(&storedRevision, &storedVersion, &raw)
+	err := tx.QueryRowContext(ctx, query, args...).Scan(&storedRevision, &storedVersion, &raw)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return s, c, fmt.Errorf("read profile: %w", err)
 	}
@@ -74,7 +95,7 @@ func (h *Handler) load(ctx context.Context, tx *sql.Tx, uid int64, lock bool) (S
 	}
 	now := h.now().In(loc)
 	day := now.Format(time.DateOnly)
-	if !lock || day != s.Prefs.On {
+	if reviewID == nil && (!lock || day != s.Prefs.On) {
 		dates, err := studyplan.PracticeDates(ctx, tx, uid, now)
 		if err != nil {
 			return s, c, fmt.Errorf("load practice: %w", err)

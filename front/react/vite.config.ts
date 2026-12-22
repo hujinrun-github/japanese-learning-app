@@ -2,7 +2,7 @@ import { defineConfig, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import { createRequire } from 'node:module'
-import { createReadStream } from 'node:fs'
+import { createReadStream, existsSync } from 'node:fs'
 
 const require = createRequire(import.meta.url)
 
@@ -41,7 +41,19 @@ function rawKuromojiDictionary(): Plugin {
       serve(middlewares, config.publicDir)
     },
     configurePreviewServer({ middlewares, config }) {
-      serve(middlewares, path.resolve(config.root, config.build.outDir))
+      const dist = path.resolve(config.root, config.build.outDir)
+      serve(middlewares, dist)
+      middlewares.use((req, res, next) => {
+        const file = req.url?.split('?')[0] ?? ''
+        // Missing assets can fall back to index.html. Never cache that fallback as a bundle.
+        if (/^\/assets\/[\w.-]+-[\w-]{8}\.(js|css|webp|svg|png|woff2?)$/.test(file)
+            && existsSync(path.join(dist, file))) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+        } else if (req.headers.accept?.includes('text/html') || file === '/index.html') {
+          res.setHeader('Cache-Control', 'no-cache')
+        }
+        next()
+      })
     },
   }
 }

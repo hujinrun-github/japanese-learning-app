@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import {useInterfaceText} from '@/i18n/interfaceText'
 import {WordPractice} from './pages/study/WordPractice'
 import {ShadowLibrary} from './pages/study/LibraryPage'
@@ -10,31 +11,32 @@ import { LoginPage } from '@/pages/auth/LoginPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage'
-import { HomePage } from '@/pages/home/HomePage'
-import { WordReviewPage } from '@/pages/word/WordReviewPage'
-import { GrammarListPage } from '@/pages/grammar/GrammarListPage'
-import { GrammarDetailPage } from '@/pages/grammar/GrammarDetailPage'
-import { SpeakingPage } from '@/pages/speaking/SpeakingPage'
-import { TranslationListPage } from '@/pages/translation/TranslationListPage'
-import { TranslationPracticePage } from '@/pages/translation/TranslationPracticePage'
-import { WritingTopicListPage } from '@/pages/writing/WritingTopicListPage'
-import { WritingQueuePage } from '@/pages/writing/WritingQueuePage'
-import { WritingQuestionsPage } from '@/pages/writing/WritingQuestionsPage'
-import { LessonListPage } from '@/pages/lesson/LessonListPage'
-import { LessonDetailPage } from '@/pages/lesson/LessonDetailPage'
-import { ShadowingPage } from '@/pages/shadowing/ShadowingPage'
-import { NoteListPage } from '@/pages/note/NoteListPage'
-import { NoteEditPage } from '@/pages/note/NoteEditPage'
-import { NoteDetailPage } from '@/pages/note/NoteDetailPage'
-import { StudyPlanPage } from '@/pages/studyplan/StudyPlanPage'
-import SettingsPage from '@/pages/settings/SettingsPage'
-import { ErrataHistoryPage } from '@/pages/errata/ErrataHistoryPage'
-import { FavoritesPage } from '@/pages/favorites/FavoritesPage'
-import { MistakesPage } from '@/pages/mistakes/MistakesPage'
-import { ListeningPage } from '@/pages/listening/ListeningPage'
-import { ListeningTrainingPage } from '@/pages/listening/ListeningTrainingPage'
-import SearchPage from '@/pages/search/SearchPage'
-import WordEntryPage from '@/pages/search/WordEntryPage'
+
+const HomePage = lazy(() => import('@/pages/home/HomePage').then(m => ({ default: m.HomePage })))
+const WordReviewPage = lazy(() => import('@/pages/word/WordReviewPage').then(m => ({ default: m.WordReviewPage })))
+const GrammarListPage = lazy(() => import('@/pages/grammar/GrammarListPage').then(m => ({ default: m.GrammarListPage })))
+const GrammarDetailPage = lazy(() => import('@/pages/grammar/GrammarDetailPage').then(m => ({ default: m.GrammarDetailPage })))
+const SpeakingPage = lazy(() => import('@/pages/speaking/SpeakingPage').then(m => ({ default: m.SpeakingPage })))
+const TranslationListPage = lazy(() => import('@/pages/translation/TranslationListPage').then(m => ({ default: m.TranslationListPage })))
+const TranslationPracticePage = lazy(() => import('@/pages/translation/TranslationPracticePage').then(m => ({ default: m.TranslationPracticePage })))
+const WritingTopicListPage = lazy(() => import('@/pages/writing/WritingTopicListPage').then(m => ({ default: m.WritingTopicListPage })))
+const WritingQueuePage = lazy(() => import('@/pages/writing/WritingQueuePage').then(m => ({ default: m.WritingQueuePage })))
+const WritingQuestionsPage = lazy(() => import('@/pages/writing/WritingQuestionsPage').then(m => ({ default: m.WritingQuestionsPage })))
+const LessonListPage = lazy(() => import('@/pages/lesson/LessonListPage').then(m => ({ default: m.LessonListPage })))
+const LessonDetailPage = lazy(() => import('@/pages/lesson/LessonDetailPage').then(m => ({ default: m.LessonDetailPage })))
+const ShadowingPage = lazy(() => import('@/pages/shadowing/ShadowingPage').then(m => ({ default: m.ShadowingPage })))
+const NoteListPage = lazy(() => import('@/pages/note/NoteListPage').then(m => ({ default: m.NoteListPage })))
+const NoteEditPage = lazy(() => import('@/pages/note/NoteEditPage').then(m => ({ default: m.NoteEditPage })))
+const NoteDetailPage = lazy(() => import('@/pages/note/NoteDetailPage').then(m => ({ default: m.NoteDetailPage })))
+const StudyPlanPage = lazy(() => import('@/pages/studyplan/StudyPlanPage').then(m => ({ default: m.StudyPlanPage })))
+const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'))
+const ErrataHistoryPage = lazy(() => import('@/pages/errata/ErrataHistoryPage').then(m => ({ default: m.ErrataHistoryPage })))
+const FavoritesPage = lazy(() => import('@/pages/favorites/FavoritesPage').then(m => ({ default: m.FavoritesPage })))
+const MistakesPage = lazy(() => import('@/pages/mistakes/MistakesPage').then(m => ({ default: m.MistakesPage })))
+const ListeningPage = lazy(() => import('@/pages/listening/ListeningPage').then(m => ({ default: m.ListeningPage })))
+const ListeningTrainingPage = lazy(() => import('@/pages/listening/ListeningTrainingPage').then(m => ({ default: m.ListeningTrainingPage })))
+const SearchPage = lazy(() => import('@/pages/search/SearchPage'))
+const WordEntryPage = lazy(() => import('@/pages/search/WordEntryPage'))
 
 export default function App() {
   return (

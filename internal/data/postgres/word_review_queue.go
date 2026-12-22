@@ -26,6 +26,28 @@ const reviewWordColumns = `w.id,
 
 const reviewAudioJoin = `LEFT JOIN audio_objects ao ON ao.id = w.audio_object_id AND ao.deleted_at IS NULL`
 
+const dueOrder = `WHERE wr.user_id = $1
+		    AND ($2::text = '' OR w.jlpt_level = $2)
+		    AND wr.next_review_at <= $3
+		    AND wr.updated_at < $4
+		  ORDER BY wr.next_review_at ASC, w.id ASC`
+
+// FirstDueWordID lets the study request read the matching draft concurrently
+// with the queue, without fetching another batch of words or examples.
+func FirstDueWordID(ctx context.Context, tx *sql.Tx, uid int64, level string, now time.Time) (int64, error) {
+	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	var id int64
+	err := tx.QueryRowContext(ctx, `SELECT wr.word_id FROM word_records wr
+ JOIN words w ON w.id=wr.word_id `+dueOrder+` LIMIT 1`, uid, level, now.UTC(), start.UTC()).Scan(&id)
+	if err == sql.ErrNoRows {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("read first due word: %w", err)
+	}
+	return id, nil
+}
+
 // ListReviewCandidates reads the two review groups in three lightweight
 // queries: overdue words (capped at dueLimit), new words (capped at newLimit),
 // and one batched example lookup for the selected ids. No whole-level word
@@ -53,11 +75,7 @@ func (s *WordStore) ListReviewCandidates(userID int64, level word.JLPTLevel, due
 		   FROM word_records wr
 		   JOIN words w ON w.id = wr.word_id
 		   `+reviewAudioJoin+`
-		  WHERE wr.user_id = $1
-		    AND ($2::text = '' OR w.jlpt_level = $2)
-		    AND wr.next_review_at <= $3
-		    AND wr.updated_at < $4
-		  ORDER BY wr.next_review_at ASC, w.id ASC
+		  `+dueOrder+`
 		  LIMIT $5`,
 		userID, level, now.UTC(), todayStart, dueLimit,
 	)

@@ -445,14 +445,10 @@ func (s *GrammarStore) loadExamplesByGrammarPointID(ctx context.Context, grammar
 // CountGrammarPracticeByLevel counts each point once in the supplied day.
 // Both the learning statistics and the scheduled task use real quiz attempts.
 func CountGrammarPracticeByLevel(ctx context.Context, db queryer, uid int64, start, end time.Time) (map[string]int, error) {
-	rows, err := db.QueryContext(ctx, `SELECT p.jlpt_level, COUNT(*)
-		FROM grammar_records r JOIN grammar_points p ON p.id=r.grammar_point_id
-		WHERE r.user_id=$1 AND EXISTS (
-			SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.quiz_history_json)='array'
-				THEN r.quiz_history_json ELSE '[]'::jsonb END) AS ev
-			WHERE NULLIF(ev->>'attempted_at', '')::timestamptz >= $2
-			  AND NULLIF(ev->>'attempted_at', '')::timestamptz < $3
-		) GROUP BY p.jlpt_level`, uid, start.UTC(), end.UTC())
+	rows, err := db.QueryContext(ctx, `SELECT p.jlpt_level, COUNT(DISTINCT e.item_id)
+		FROM practice_events e JOIN grammar_points p ON p.id=e.item_id
+		WHERE e.user_id=$1 AND e.kind='grammar' AND e.practiced_at >= $2 AND e.practiced_at < $3
+		GROUP BY p.jlpt_level`, uid, start.UTC(), end.UTC())
 	if err != nil {
 		return nil, fmt.Errorf("read grammar practice counts: %w", translateError(err))
 	}
