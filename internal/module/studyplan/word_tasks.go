@@ -45,11 +45,9 @@ func attachWordReviewProgress(ctx context.Context, db todayTaskDB, uid int64, no
 	// Ratings use the plan date. The due count mirrors the normal review queue,
 	// whose window is based on the application's configured timezone.
 	rows, err := db.QueryContext(ctx, `SELECT w.jlpt_level,
-		COUNT(*) FILTER (WHERE EXISTS (
-		  SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.review_history_json) = 'array'
-		    THEN r.review_history_json ELSE '[]'::jsonb END) AS ev
-		  WHERE NULLIF(ev->>'reviewed_at', '')::timestamptz >= $2
-		    AND NULLIF(ev->>'reviewed_at', '')::timestamptz < $3
+		COUNT(*) FILTER (WHERE r.word_id IN (
+		  SELECT item_id FROM practice_events WHERE user_id=$1 AND kind='word'
+		    AND practiced_at >= $2 AND practiced_at < $3
 		)), COUNT(*) FILTER (WHERE r.next_review_at <= $4 AND r.updated_at < $5)
 		FROM word_records r JOIN words w ON w.id = r.word_id
 		WHERE r.user_id = $1 GROUP BY w.jlpt_level`, uid, start.UTC(), end.UTC(), now.UTC(), queueStart.UTC())

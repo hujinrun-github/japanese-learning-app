@@ -119,20 +119,11 @@ func (h *Handler) readCheckIns(ctx context.Context, uid int64, month string) (Mo
 // PracticeDates excludes manual calendar marks. A submitted extra exercise is
 // a practice day even when its result is excluded from the formal denominator.
 const practiceSQL = `WITH practice AS (
-		SELECT DISTINCT (NULLIF(ev->>'reviewed_at','')::timestamptz AT TIME ZONE $4)::date AS study_date,
-			'word:' || r.word_id AS item
-		FROM word_records r CROSS JOIN LATERAL jsonb_array_elements(
-			CASE WHEN jsonb_typeof(r.review_history_json)='array' THEN r.review_history_json ELSE '[]'::jsonb END) ev
-		WHERE r.user_id=$1 AND NULLIF(ev->>'reviewed_at','')::timestamptz >= $2
-			AND NULLIF(ev->>'reviewed_at','')::timestamptz < $3
-		UNION ALL
-		SELECT DISTINCT (NULLIF(ev->>'attempted_at','')::timestamptz AT TIME ZONE $4)::date,
-			'grammar:' || r.grammar_point_id
-		FROM grammar_records r CROSS JOIN LATERAL jsonb_array_elements(
-			CASE WHEN jsonb_typeof(r.quiz_history_json)='array' THEN r.quiz_history_json ELSE '[]'::jsonb END) ev
-		WHERE r.user_id=$1 AND NULLIF(ev->>'attempted_at','')::timestamptz >= $2
-			AND NULLIF(ev->>'attempted_at','')::timestamptz < $3
-		UNION ALL
+		SELECT DISTINCT (practiced_at AT TIME ZONE $4)::date AS study_date, kind || ':' || item_id AS item
+		FROM practice_events WHERE user_id=$1 AND practiced_at >= $2 AND practiced_at < $3
+		UNION ALL` + otherPracticeSQL
+
+const otherPracticeSQL = `
 		SELECT (practiced_at AT TIME ZONE $4)::date, 'speaking:' || id FROM speaking_records
 		WHERE user_id=$1 AND practiced_at >= $2 AND practiced_at < $3
 		UNION ALL
@@ -149,9 +140,32 @@ const practiceSQL = `WITH practice AS (
  WHERE user_id=$1 AND day>=($2 AT TIME ZONE $4)::date AND day<($3 AT TIME ZONE $4)::date
  AND result->>'Result'<>'观察'`
 
+// Seek past a whole local day with each index lookup. Thirty days with
+// activity may span years. Other modules can displace, but never require
+// more than, these thirty most recent distinct word and grammar days.
+// Check the epoch after LIMIT in the recursive arm. On newly imported data
+// two range bounds can lead the planner to repeatedly sort a bitmap scan.
+const recentPracticeSQL = `WITH RECURSIVE recent(day, n) AS (
+    (SELECT (practiced_at AT TIME ZONE $4)::date, 1 FROM practice_events
+     WHERE user_id=$1 AND practiced_at >= $2 AND practiced_at < $3
+     ORDER BY practiced_at DESC LIMIT 1)
+    UNION ALL
+    SELECT prev.day, recent.n+1 FROM recent
+    CROSS JOIN LATERAL (
+        SELECT practiced_at, (practiced_at AT TIME ZONE $4)::date AS day FROM practice_events
+        WHERE user_id=$1
+          AND practiced_at < (recent.day::timestamp AT TIME ZONE $4)
+          AND (practiced_at AT TIME ZONE $4)::date < recent.day
+        ORDER BY practiced_at DESC LIMIT 1
+    ) prev WHERE recent.n < 30 AND prev.practiced_at >= $2
+), practice AS (
+    SELECT day AS study_date, '' AS item FROM recent
+    UNION ALL` + otherPracticeSQL + `)
+SELECT DISTINCT study_date::text FROM practice ORDER BY 1 DESC LIMIT 30`
+
 func PracticeDates(ctx context.Context, tx *sql.Tx, uid int64, now time.Time) ([]string, error) {
 	end := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, now.Location())
-	rows, err := tx.QueryContext(ctx, practiceSQL+`) SELECT DISTINCT study_date::text FROM practice ORDER BY 1 DESC LIMIT 30`, uid, time.Unix(0, 0), end, now.Location().String())
+	rows, err := tx.QueryContext(ctx, recentPracticeSQL, uid, time.Unix(0, 0), end, now.Location().String())
 	if err != nil {
 		return nil, fmt.Errorf("read practice dates: %w", err)
 	}

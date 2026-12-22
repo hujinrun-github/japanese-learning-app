@@ -97,6 +97,8 @@ export type Due = {
   Stage: number
 }
 export type Study = {
+  // Present only on the word-review snapshot. Zero indicates an empty queue.
+  ReviewWordID?: number
   Practice?: Record<string,import('./library').Work>
   Unsubmitted?: boolean
   Paused?: { Run: string }

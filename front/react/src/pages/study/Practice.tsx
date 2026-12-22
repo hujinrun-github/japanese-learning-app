@@ -9,7 +9,14 @@ const Context = createContext<ReturnType<typeof useStudy> | null>(null)
 export function PracticeProvider({ children }: { children: ReactNode }) {
   const ui = useInterfaceText()
 
-  const store = useStudy()
+  const { pathname, search } = useLocation()
+  const params = new URLSearchParams(search)
+  const level = params.get('level') || 'all'
+  const at = params.get('at')
+  const review = pathname === '/words/review' && !params.has('word_id') &&
+    params.get('queue') !== 'new' && /^(all|N[1-5])$/.test(level) &&
+    (at === null || /^[1-9]\d*$/.test(at))
+  const store = useStudy(review ? level : undefined, at)
   const { state, notice, retry } = store
   return (
     <Context.Provider value={store}>
@@ -19,7 +26,7 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
           <button onClick={retry}>{ui('重试同步')}</button>
         </div>
       )}
-      {state || typeof window === 'undefined'
+      {review || state || typeof window === 'undefined'
         ? children
         : !notice && <p role="status">{ui('正在读取学习记录…')}</p>}
     </Context.Provider>

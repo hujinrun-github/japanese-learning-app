@@ -110,13 +110,15 @@ func (h *WordHandler) handleGetReviewQueue(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	fallbackLimit := 50
-	if h.dailyGoal != nil {
-		if goal := h.dailyGoal.GetWordDailyGoal(userID); goal > 0 {
-			fallbackLimit = goal
+	limit := parseLimitParam(r.URL.Query().Get("limit"), 0)
+	if limit == 0 {
+		limit = 50
+		if h.dailyGoal != nil {
+			if goal := h.dailyGoal.GetWordDailyGoal(userID); goal > 0 {
+				limit = goal
+			}
 		}
 	}
-	limit := parseLimitParam(r.URL.Query().Get("limit"), fallbackLimit)
 
 	var cards []WordCard
 	var err error
@@ -131,6 +133,19 @@ func (h *WordHandler) handleGetReviewQueue(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	w.Header().Set("Cache-Control", "no-store")
+	if r.URL.Query().Get("view") == "cards" {
+		type card struct {
+			Word  Word `json:"word"`
+			IsNew bool `json:"is_new"`
+		}
+		items := make([]card, len(cards))
+		for i, c := range cards {
+			items[i] = card{Word: c.Word, IsNew: c.IsNew}
+		}
+		httputil.WriteLargeJSON(w, r, httputil.APIResponse{Data: items})
+		return
+	}
 	// Enrich examples with furigana HTML for any that don't have it pre-rendered
 	for i := range cards {
 		examples := cards[i].Word.Examples
@@ -141,7 +156,7 @@ func (h *WordHandler) handleGetReviewQueue(w http.ResponseWriter, r *http.Reques
 		}
 	}
 
-	httputil.WriteJSON(w, http.StatusOK, httputil.APIResponse{Data: cards})
+	httputil.WriteLargeJSON(w, r, httputil.APIResponse{Data: cards})
 }
 
 // handleMarkSeen handles POST /api/v1/words/{id}/seen.

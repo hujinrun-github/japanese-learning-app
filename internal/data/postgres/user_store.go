@@ -133,16 +133,8 @@ func (s *UserStore) GetStats(userID int64) (*user.UserStats, error) {
 	// review_history_json, not from updated_at: updated_at also moves on
 	// bookmarks and interval-only writes, which used to inflate the counter.
 	wordToday, err := s.countRows(
-		`SELECT COUNT(DISTINCT r.id)
-		   FROM word_records r
-		   CROSS JOIN LATERAL jsonb_array_elements(
-		       CASE WHEN jsonb_typeof(r.review_history_json) = 'array'
-		            THEN r.review_history_json ELSE '[]'::jsonb END
-		   ) AS ev
-		  WHERE r.user_id = $1
-		    AND NULLIF(ev->>'reviewed_at', '') IS NOT NULL
-		    AND (ev->>'reviewed_at')::timestamptz >= $2
-		    AND (ev->>'reviewed_at')::timestamptz < $3`,
+		`SELECT COUNT(DISTINCT item_id) FROM practice_events
+		 WHERE user_id=$1 AND kind='word' AND practiced_at >= $2 AND practiced_at < $3`,
 		userID, start.UTC(), end.UTC(),
 	)
 	if err != nil {

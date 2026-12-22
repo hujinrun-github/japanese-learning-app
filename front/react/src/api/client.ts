@@ -78,7 +78,7 @@ export async function apiFetch<T>(
       // ignore parse error
     }
     // Auto-redirect to login on 401 (expired or invalid token)
-    if (res.status === 401 && shouldRedirectToLoginOnUnauthorized(path)) {
+    if (res.status === 401 && token === localStorage.getItem('token') && shouldRedirectToLoginOnUnauthorized(path)) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       if (typeof window !== 'undefined') {
@@ -89,12 +89,12 @@ export async function apiFetch<T>(
     throw new APIError(code, message, res.status, details)
   }
 
-  // 204 No Content
-  if (res.status === 204) {
-    return undefined as T
+  let data: T | undefined
+  if (res.status !== 204) {
+    try { data = ((await res.json()) as APIResponse<T>).data } catch { /* empty body */ }
   }
-
-  let json: APIResponse<T> = {} as APIResponse<T>
-  try { json = (await res.json()) as APIResponse<T> } catch { /* empty body */ }
-  return json.data
+  if (token && token !== localStorage.getItem('token')) {
+    throw new APIError('ERR_SESSION_CHANGED', '登录账号已切换', 0)
+  }
+  return data as T
 }

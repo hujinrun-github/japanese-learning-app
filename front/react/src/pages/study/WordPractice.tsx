@@ -9,7 +9,7 @@ import { DailyPracticeProgress } from '@/components/ui/DailyPracticeProgress'
 import { useDailyPracticeProgress } from '@/hooks/useDailyPracticeProgress'
 import { useLookup } from '../search/useLookup'
 import { forms } from './model'
-import { Recall, useWork } from './Practice'
+import { Recall, useLibrary, useWork } from './Practice'
 import { WordAbility } from './entry'
 import { withBack } from './library'
 
@@ -27,10 +27,11 @@ export function WordPractice() {
       '&queue=' +
       scope +
       (limit > 0 && limit <= 200 ? '&limit=' + limit : '')
-  const { result, retry } = useLookup<Word | WordCard[]>(
-    id !== null ? '/api/v1/words/' + encodeURIComponent(id) : '/api/v1/words/queue?' + query,
+  const session = useLibrary()
+  const state = session?.state
+  const { result, retry } = useLookup<Word | Pick<WordCard, 'word'>[]>(
+    id !== null ? '/api/v1/words/' + encodeURIComponent(id) : '/api/v1/words/queue?' + query + '&view=cards',
   )
-  const { progress, refreshProgress } = useDailyPracticeProgress('word')
   const [index, move] = useState(0)
   const form = Number(p.get('form') ?? (p.get('mode') === 'dictation' ? 5 : 3))
   const queue =
@@ -55,6 +56,19 @@ export function WordPractice() {
           : null))
   const words = selected ? [selected, ...queue.filter((x) => x.id !== selected.id)] : queue
   const word = pin !== null ? selected : words[index]
+  const waitingForWork = !!session && (!state ||
+    (state.ReviewWordID !== undefined && !!word && word.id !== state.ReviewWordID))
+  // The progress counter may aggregate other modules. Let the card mount first.
+  const [showProgress, setShowProgress] = useState(false)
+  useEffect(() => {
+    if (waitingForWork || result.status !== 'ready') {
+      setShowProgress(false)
+      return
+    }
+    const frame = requestAnimationFrame(() => setShowProgress(true))
+    return () => cancelAnimationFrame(frame)
+  }, [waitingForWork, result.status])
+  const { progress, refreshProgress } = useDailyPracticeProgress('word', showProgress)
   function pinCard(current?: Word, advance = false) {
     const params = new URLSearchParams(p)
     if (advance && limit > 1) params.set('limit', String(limit - 1))
@@ -63,16 +77,17 @@ export function WordPractice() {
     set(params, { replace: true })
   }
   useEffect(() => {
-    if (!id && pin === null && word && index === 0) pinCard(word)
-  }, [word?.id, pin, id, index])
+    if (!id && pin === null && word && index === 0 && (!session || state)) pinCard(word)
+  }, [word?.id, pin, id, index, !!state])
   function next() {
-    refreshProgress()
     if (id || words.length <= 1 || limit === 1) {
+      refreshProgress()
       move(words.length)
       if (!id) pinCard()
       return
     }
-    retry()
+    // A reduced limit already changes the lookup URL.
+    if (!(limit > 1 && limit <= 200)) retry()
     pinCard(words[1], true)
   }
   function update(k: string, v: string) {
@@ -141,6 +156,8 @@ export function WordPractice() {
           {ui('原词暂不可用，未更换材料。')}
           <button onClick={missing ? pinned.retry : retry}>{ui('重试')}</button>
         </section>
+      ) : word && waitingForWork ? (
+        <p role="status">{ui('正在读取学习记录…')}</p>
       ) : !word ? (
         <section>
           <h2>
@@ -204,8 +221,8 @@ function WordTask({ word, mode, next }: { word: Word; mode: number; next: () => 
     '把这个词填回原句',
     '先回忆，再翻面',
   ]
-  const choices = useLookup<WordCard[]>(
-    mode === 1 ? '/api/v1/words/queue?level=' + word.jlpt_level + '&queue=new&limit=5' : null,
+  const choices = useLookup<Pick<WordCard, 'word'>[]>(
+    mode === 1 ? '/api/v1/words/queue?level=' + word.jlpt_level + '&queue=new&limit=5&view=cards' : null,
   )
   const options = Array.from(
     new Set([

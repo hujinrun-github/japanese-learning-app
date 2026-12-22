@@ -101,13 +101,14 @@ func TestStudyUpgradeFrom031(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if after := measure("033"); after > before || after > 12 {
+	if after := measure("034"); after > before || after > 12 {
 		t.Errorf("unexpected page queries %d -> %d", before, after)
 	}
 	for _, tc := range []struct {
 		query string
 		want  int
 	}{
+		{`SELECT count(*) FROM practice_events WHERE user_id=1 AND kind='word' AND item_id=1 AND practiced_at='2026-12-18T12:00:00Z'`, 1},
 		{"SELECT count(*) FROM word_records WHERE mastery_level=3 AND next_review_at='2026-12-25' AND jsonb_array_length(review_history_json)=1", 1},
 		{"SELECT count(*) FROM word_bookmarks WHERE word_id=1 AND user_id=1", 1},
 		{"SELECT count(*) FROM study_plan_task_completions WHERE slot_id='night'", 1},

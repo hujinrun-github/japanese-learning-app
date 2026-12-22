@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"time"
 
 	"japanese-learning-app/internal/config"
@@ -251,8 +252,10 @@ func buildPostgresServerMux(ctx context.Context, cfg *config.Config, staticDir, 
 func registerStaticHandlers(mux *http.ServeMux, staticDir, templateDir string) {
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir(staticDir))))
 
+	hashed := regexp.MustCompile(`^/assets/[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8}\.(js|css|webp|svg|png|woff2?)$`)
 	spaFS := http.Dir(templateDir)
 	mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
 		path := r.URL.Path
 		f, err := spaFS.Open(path)
 		if err != nil {
@@ -260,6 +263,9 @@ func registerStaticHandlers(mux *http.ServeMux, staticDir, templateDir string) {
 			return
 		}
 		f.Close()
+		if hashed.MatchString(path) {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		}
 		http.FileServer(spaFS).ServeHTTP(w, r)
 	}))
 }
